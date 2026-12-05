@@ -15,7 +15,8 @@
     ${groups.length ? groups.map((g) => `<tr><td><b>${esc(labelFn(g))}</b></td><td class="n">${g.trades}</td><td class="n">${pct(g.winRate)}</td><td class="n ${AF.tone(g.netPnl)}">${money(g.netPnl, undefined, { sign: true })}</td><td class="n hide-m">${AF.pf(g.profitFactor)}</td><td class="n hide-m">${g.expectancyR !== null ? n(g.expectancyR) : '—'}</td></tr>`).join('') : '<tr><td colspan="6" class="muted">No closed trades in this period.</td></tr>'}</tbody></table></div>`;
   AF.tradeRow = (t) => {
     const inst = AF.state.data.instrumentBy[t.symbol];
-    return `<tr class="click" data-href="#journal/${t.id}"><td>${AF.symCell(t.symbol)}<div class="tiny muted" style="margin-left:34px">${AF.dt(t.closed || t.opened)}</div></td>
+    const tagx = `${t.source === 'mt5' ? `<span class="chip pur" style="height:18px;font-size:10.5px">${t.magic && Number(t.magic) ? 'Bot' : 'MT5'}</span>` : ''}${t.needs_review ? '<span class="chip open" style="height:18px;font-size:10.5px">Needs review</span>' : ''}`;
+    return `<tr class="click" data-href="#journal/${t.id}"><td>${AF.symCell(t.symbol)}<div class="tiny muted" style="margin-left:34px">${AF.dt(t.closed || t.opened)} ${tagx}</div></td>
     <td><span class="pill ${t.direction}">${t.direction === 'buy' ? 'Buy' : 'Sell'}</span></td><td class="n hide-m">${n(t.lot_size)}</td>
     <td class="n hide-m">${AF.price(t.entry_price, inst && inst.digits)}</td><td class="n hide-m">${t.exit_price !== null ? AF.price(t.exit_price, inst && inst.digits) : '—'}</td>
     <td class="n ${t.status === 'closed' ? AF.tone(t.net_pnl) : ''}">${t.status === 'closed' ? money(t.net_pnl, undefined, { sign: true }) : `<span class="muted">${t.floating_pnl !== null ? money(t.floating_pnl, undefined, { sign: true }) + ' floating' : 'open'}</span>`}</td>

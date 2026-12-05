@@ -188,6 +188,34 @@ async function apiTests() {
   if (process.env.KEEP_PDF) require('fs').writeFileSync('/tmp/certificate.pdf', Buffer.from(await raw.arrayBuffer()));
   r = await client()('GET', `/api/certificates/verify/${first.data.certificate ? first.data.certificate.code : r.data.certificate.code}`); assert.ok(r.data.valid); ok('final assessment, certificate PDF, public verification');
 
+  // ----- MT5 automatic sync -----
+  r = await a('POST', '/api/mt5/keys', { account_id: acc }); assert.strictEqual(r.status, 201); const key = r.data.key; assert.ok(/^afj_/.test(key));
+  const sync = (body, k = key) => fetch(BASE + '/api/mt5/sync', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-AFJ-Key': k }, body: JSON.stringify(body) }).then(async (x) => ({ status: x.status, data: await x.json() }));
+  const ts = (iso) => Math.floor(Date.parse(iso) / 1000);
+  const payload = { v: 1, login: '12345678', server: 'Exness-MT5Trial', company: 'Exness', currency: 'USD', balance: 10100, equity: 10120,
+    symbols: [{ symbol: 'XAUUSDm', contract: 100, digits: 3, tick: 0.001, min: 0.01, step: 0.01, max: 200, base: 'XAU', quote: 'USD' }, { symbol: 'ETHUSDm', contract: 1, digits: 2, tick: 0.01, min: 0.1, step: 0.1, max: 100, base: 'ETH', quote: 'USD' }],
+    closed: [{ id: 900001, symbol: 'XAUUSDm', type: 'buy', volume: 0.1, open_time: ts('2026-11-20T09:00:00Z'), open_price: 2650.0, close_time: ts('2026-11-20T11:00:00Z'), close_price: 2660.0, sl: 2645, tp: 2665, profit: 100, commission: -0.7, fee: 0, swap: 0, magic: 0, comment: '' },
+      { id: 900002, symbol: 'ETHUSDm', type: 'sell', volume: 0.5, open_time: ts('2026-11-21T14:00:00Z'), open_price: 3000, close_time: ts('2026-11-21T15:00:00Z'), close_price: 3010, sl: 3020, tp: 2960, profit: -5, commission: 0, fee: 0, swap: 0, magic: 777, comment: 'bot' },
+      { id: 900003, symbol: 'XAUUSDm', type: 'buy', volume: 0.1, open_time: ts('2026-10-01T09:00:00Z'), open_price: 2600, close_time: ts('2026-10-01T10:00:00Z'), close_price: 2601, sl: 0, tp: 0, profit: 10, commission: 0, fee: 0, swap: 0, magic: 0, comment: '' }],
+    open: [{ id: 900004, symbol: 'XAUUSDm', type: 'sell', volume: 0.2, open_time: ts('2026-12-04T10:00:00Z'), open_price: 2670, sl: 2676, tp: 2650, floating: 12.5, swap: -1, magic: 0, comment: '' }],
+    balance_ops: [{ id: 800001, time: ts('2026-11-15T08:00:00Z'), amount: 500, comment: 'Deposit' }] };
+  r = await sync(payload, 'afj_' + 'x'.repeat(30)); assert.strictEqual(r.status, 401);
+  r = await sync(payload); assert.strictEqual(r.status, 200, JSON.stringify(r.data)); assert.strictEqual(r.data.created, 3); assert.strictEqual(r.data.flows, 1);
+  r = await sync(payload); assert.strictEqual(r.data.created, 0); ok('MT5 sync: key required, trades + deposit imported, repeats never duplicate, history before start date skipped');
+  r = await a('GET', '/api/trades?source=mt5&limit=50'); const imp = Object.fromEntries(r.data.trades.map((x) => [x.external_id, x]));
+  assert.strictEqual(imp['900001'].symbol, 'XAUUSD'); near(Number(imp['900001'].net_pnl), 99.3); assert.ok(imp['900001'].needs_review); near(Number(imp['900001'].risk_amount), 50);
+  assert.strictEqual(imp['900002'].symbol, 'ETHUSDM'); assert.ok(imp['900002'].tags.includes('bot')); assert.strictEqual(imp['900004'].status, 'open'); near(Number(imp['900004'].floating_pnl), 11.5);
+  ok('MT5 sync: broker symbol mapped to your instrument, unknown symbol added with broker specs, bot trades tagged, costs and floating P/L correct');
+  payload.open = []; payload.closed.push({ id: 900004, symbol: 'XAUUSDm', type: 'sell', volume: 0.2, open_time: ts('2026-12-04T10:00:00Z'), open_price: 2670, close_time: ts('2026-12-04T12:00:00Z'), close_price: 2660, sl: 2676, tp: 2650, profit: 200, commission: 0, fee: 0, swap: -1, magic: 0, comment: '' });
+  r = await sync(payload); assert.strictEqual(r.data.updated, 1);
+  r = await a('GET', `/api/trades/${imp['900004'].id}`); assert.strictEqual(r.data.trade.status, 'closed'); near(Number(r.data.trade.net_pnl), 199); ok('MT5 sync: open trade becomes closed when MT5 closes it');
+  const tr4 = r.data.trade;
+  r = await a('PUT', `/api/trades/${tr4.id}`, { ...tr4, opened_at: new Date(tr4.opened_at).toISOString(), closed_at: new Date(tr4.closed_at).toISOString(), emotions_before: ['calm'], reflection: 'Good patience.' });
+  assert.strictEqual(r.status, 200, JSON.stringify(r.data)); r = await a('GET', `/api/trades/${tr4.id}`); assert.strictEqual(r.data.trade.needs_review, false);
+  r = await sync(payload); r = await a('GET', `/api/trades/${tr4.id}`); assert.strictEqual(r.data.trade.reflection, 'Good patience.'); ok('MT5 sync: saving your review clears "Needs review" and later syncs never overwrite it');
+  r = await b('GET', '/api/mt5/keys'); assert.strictEqual(r.data.keys.length, 0);
+  r = await a('GET', '/api/mt5/keys'); assert.strictEqual(r.data.keys[0].mt5_login, '12345678'); ok('MT5 connection status saved and private');
+
   r = await a('DELETE', `/api/trades/${t1}`); assert.strictEqual(r.status, 200);
   r = await a('GET', `/api/trades/${t1}`); assert.strictEqual(r.status, 404); ok('delete trade (screenshots removed with it)');
   r = await a('POST', '/api/auth/password', { current: 'Password123', next: 'NewPassword456' }); assert.strictEqual(r.status, 200);

@@ -130,7 +130,7 @@
       if (args[0]) setTab = args[0];
       const d = AF.state.data;
       AF.setTop({ title: 'Settings', sub: 'Accounts, instruments, strategies, preferences and security' });
-      const tabs = [['accounts', 'Trading accounts'], ['instruments', 'Instruments'], ['strategies', 'Strategies'], ['preferences', 'Preferences'], ['security', 'Security'], ['data', 'Data & app']];
+      const tabs = [['accounts', 'Trading accounts'], ['mt5', 'MT5 connection'], ['instruments', 'Instruments'], ['strategies', 'Strategies'], ['preferences', 'Preferences'], ['security', 'Security'], ['data', 'Data & app']];
       view.innerHTML = `<div class="tabs">${tabs.map(([k, l]) => `<a href="#settings/${k}" class="${setTab === k ? 'on' : ''}">${l}</a>`).join('')}</div><div id="st"></div>`;
       const el = view.querySelector('#st');
       if (setTab === 'accounts') {
@@ -140,6 +140,32 @@
             <div class="kv" style="margin-top:14px"><div><span>Balance</span><b>${money(a.balance, a.currency)}</b></div><div><span>Equity</span><b>${money(a.equity, a.currency)}</b></div><div><span>Starting balance</span><b>${money(Number(a.starting_balance), a.currency)}</b></div><div><span>Since</span><b>${AF.plainDate(a.started_on)}</b></div></div></div>`).join('') || '<div class="card">No accounts yet.</div>'}</div>
           <div class="card" style="margin-top:16px"><header><div><h3>Deposits and withdrawals</h3><div class="sub">Recorded separately so they are never mistaken for trading profit or loss</div></div><button class="btn sm" data-act="flowNew" ${d.accounts.length ? '' : 'disabled'}>${icon('plus')}Add</button></header>
             ${flows.length ? `<div class="tbl-wrap"><table><thead><tr><th>Date</th><th>Account</th><th>Type</th><th class="n">Amount</th><th>Note</th><th></th></tr></thead><tbody>${flows.map((f) => `<tr><td>${AF.plainDate(f.flow_date)}</td><td>${esc(f.account_name)}</td><td><span class="chip ${f.kind === 'deposit' ? 'pos' : 'neg'}">${AF.cap(f.kind)}</span></td><td class="n">${money(Number(f.amount), f.currency)}</td><td class="muted">${esc(f.note || '')}</td><td class="n"><button class="btn sm icon ghost" data-act="flowDel" data-id="${f.id}" aria-label="Delete">${icon('trash')}</button></td></tr>`).join('')}</tbody></table></div>` : '<p class="muted small" style="margin:0">None recorded.</p>'}</div>`;
+      }
+      if (setTab === 'mt5') {
+        const keys = (await AF.get('/api/mt5/keys')).keys;
+        const base = location.origin;
+        const ago = (t) => { if (!t) return 'never'; const m = Math.round((Date.now() - new Date(t)) / 60000); return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : AF.dt(t); };
+        const step = (nb, title, body) => `<div class="li" style="align-items:flex-start;gap:14px"><span class="acad-ico" style="width:34px;height:34px;border-radius:10px;font-weight:700;font-size:14px">${nb}</span><div class="grow"><b style="white-space:normal">${title}</b><div class="muted small" style="white-space:normal;margin-top:3px">${body}</div></div></div>`;
+        el.innerHTML = `<div class="grid g-wide"><div class="stack">
+          <div class="card hl"><h3 style="margin-bottom:6px">Record your MT5 trades automatically</h3><p class="muted small" style="margin:0">Every trade on your MT5 account — from your laptop, your phone app or a bot — is added to your journal with its prices, lots, stop-loss, take-profit, profit, commission and swap. Your MT5 password is never needed. Emotions and reasons can't come from MT5, so each imported trade is marked <b>Needs review</b> for you to complete.</p></div>
+          <div class="card"><h3 style="margin-bottom:6px">Set up on your laptop (once)</h3><div class="list">
+            ${step(1, 'Create your connection key', 'Under <b>Create connection key</b> on this page, choose your journal account and tap the button. Copy the key it shows.')}
+            ${step(2, 'Download the sync tool', `<a class="btn sm gold" style="margin-top:6px" href="/downloads/AF_Journal_Sync.mq5" download>${icon('download')}AF_Journal_Sync.mq5</a>`)}
+            ${step(3, 'Put it in MT5', 'In MT5 click <b>File → Open Data Folder</b>. Open <b>MQL5</b>, then <b>Experts</b>. Move the downloaded file into this folder.')}
+            ${step(4, 'Get it ready', 'Back in MT5, in the <b>Navigator</b> panel right-click <b>Expert Advisors → Refresh</b>. Right-click <b>AF_Journal_Sync → Modify</b>. MetaEditor opens: press <b>F7</b> (Compile), then close MetaEditor.')}
+            ${step(5, 'Allow the journal address', `In MT5 click <b>Tools → Options → Expert Advisors</b>. Tick <b>Allow WebRequest for listed URL</b>, add <b>${esc(base)}</b> and click OK. <button class="btn sm" style="margin-top:6px" data-copy="${esc(base)}">${icon('copy')}Copy address</button>`)}
+            ${step(6, 'Start it', 'Drag <b>AF_Journal_Sync</b> from the Navigator onto any chart. Open the <b>Inputs</b> tab, paste your key into <b>JournalKey</b>, click OK. The top-left of the chart shows the sync status.')}
+            ${step(7, 'Check here', 'Within a minute this page shows <b>Connected</b>, and your trades appear in the Trading Journal. Keep MT5 open — if it was closed, it catches up next time.')}</div></div></div>
+          <div class="stack"><div class="card"><h3 style="margin-bottom:10px">Create connection key</h3>
+            ${d.accounts.length ? `<label class="f"><span>Journal account to fill</span><select id="mkAcc">${AF.opts(d.accounts.filter((a) => !a.archived).map((a) => [a.id, `${a.name} · ${a.currency}`]))}</select></label>
+            <p class="tiny faint" style="margin:8px 0 0">Use one key per MT5 account. Trades closed before the journal account's start date are not imported, so your balance stays correct.</p>
+            <button class="btn pri block" style="margin-top:12px" data-act="mt5Key">${icon('lock')}Create connection key</button>` : '<p class="muted small">Add a trading account first.</p>'}</div>
+          <div class="card"><h3 style="margin-bottom:10px">Your connections</h3>${keys.length ? `<div class="list">${keys.map((k) => { const live = k.last_sync_at && Date.now() - new Date(k.last_sync_at) < 5 * 60000;
+            return `<div class="li" style="align-items:flex-start"><div class="grow"><div class="row" style="gap:8px"><b>${esc(k.account_name)}</b><span class="chip ${live ? 'live' : k.last_sync_at ? '' : 'open'}">${live ? '● Connected' : k.last_sync_at ? 'Not syncing now' : 'Waiting for MT5'}</span></div>
+              <small style="white-space:normal">${k.mt5_login ? `MT5 ${esc(k.mt5_login)} · ${esc(k.mt5_server || '')}` : 'Not connected yet'} · key …${esc(k.key_hint)}<br>Last sync: ${ago(k.last_sync_at)} · ${k.imported} trade(s) imported${k.mt5_balance !== null ? ` · MT5 balance ${money(Number(k.mt5_balance), k.mt5_currency || undefined)}` : ''}</small></div>
+              <button class="btn sm icon ghost" data-act="mt5Del" data-id="${k.id}" aria-label="Remove connection">${icon('trash')}</button></div>`; }).join('')}</div>` : '<p class="muted small" style="margin:0">No connections yet.</p>'}</div>
+          ${AF.notice('info', 'The sync tool only reads your account history and sends it to your journal. It never places, changes or closes trades.')}</div></div>`;
+        el.querySelectorAll('[data-copy]').forEach((b) => (b.onclick = () => AF.copy(b.dataset.copy)));
       }
       if (setTab === 'instruments') {
         el.innerHTML = `<div class="row between" style="margin-bottom:12px"><p class="muted small" style="margin:0;max-width:640px">Each instrument keeps its own contract specification. Match these to your broker's contract specifications (in MT5: right-click the symbol in Market Watch → Specification). Position sizing, risk and P/L calculations use them.</p><button class="btn pri" data-act="instNew">${icon('plus')}Add instrument</button></div>
@@ -216,6 +242,16 @@
     <label class="f"><span>Rules</span><textarea name="rules" rows="8">${esc(s.rules || '')}</textarea></label><div class="toggles"><label class="tog"><input type="checkbox" name="is_active" ${s.is_active !== false ? 'checked' : ''}>Active</label></div></div>`;
   AF.acts.stratNew = () => formSheet('Add strategy', stratForm(), (v) => AF.post('/api/strategies', v));
   AF.acts.stratEdit = (b) => { const s = (AF._strategies || []).find((x) => x.id === b.dataset.id); const sh = formSheet('Edit strategy', stratForm(s), (v) => AF.put('/api/strategies/' + s.id, v), `<button type="button" class="btn danger" id="stDel">${icon('trash')}Delete</button><span class="spacer"></span>`); sh.querySelector('#stDel').onclick = async (e) => { const btn = e.currentTarget; if (!(await AF.confirm('Delete this strategy?', s.trade_count ? `${s.trade_count} trade(s) use it; they will be kept but show "No strategy".` : 'This cannot be undone.', { ok: 'Delete', danger: true }))) return; AF.busy(btn, async () => { await AF.del('/api/strategies/' + s.id); AF.invalidate(); AF.route(); }); }; };
+  AF.copy = async (text) => { try { await navigator.clipboard.writeText(text); AF.toast('Copied', 'good'); } catch { AF.toast('Copy failed — select the text and copy it yourself.', 'bad'); } };
+  AF.acts.mt5Key = (b) => AF.busy(b, async () => {
+    const r = await AF.post('/api/mt5/keys', { account_id: document.getElementById('mkAcc').value });
+    const sh = AF.sheet(`<header><h2>Your connection key</h2><button class="btn icon ghost" data-close aria-label="Close">${icon('x')}</button></header>
+      <p class="muted small">Copy it now and paste it into <b>JournalKey</b> in MT5. For your safety it is shown only once. Anyone with this key can add trades to this journal account, so keep it private.</p>
+      <div class="formula-box" style="word-break:break-all;font-size:14px;margin:12px 0">${esc(r.key)}</div>
+      <div class="actions"><button class="btn pri" id="cpk">${icon('copy')}Copy key</button><button class="btn" data-close>Done</button></div>`, { onClose: () => AF.route() });
+    sh.querySelector('#cpk').onclick = () => AF.copy(r.key);
+  });
+  AF.acts.mt5Del = async (b) => { if (!(await AF.confirm('Remove this connection?', 'MT5 will stop sending trades with this key. Trades already imported stay in your journal.', { ok: 'Remove', danger: true }))) return; AF.busy(b, async () => { await AF.del('/api/mt5/keys/' + b.dataset.id); AF.route(); }); };
   AF.acts.logoutAll = (b) => AF.busy(b, async () => { await AF.post('/api/auth/logout-all'); AF.toast('Other devices signed out', 'good'); });
   AF.acts.deleteAccount = () => {
     const sh = AF.sheet(`<header><h2>Delete your account</h2><button class="btn icon ghost" data-close aria-label="Close">${icon('x')}</button></header>${AF.notice('bad', 'Everything will be permanently deleted. This cannot be undone.')}<form id="dla" class="stack" style="margin-top:14px">

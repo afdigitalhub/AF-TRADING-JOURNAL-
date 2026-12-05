@@ -182,7 +182,7 @@ td .sym { font-weight: 700; letter-spacing: .01em; }
 .li { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line2); min-width: 0; }
 .li:last-child { border-bottom: 0; }
 .li .grow { flex: 1; min-width: 0; }
-.li .grow b, .li .grow .t { display: block; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.li .grow > b, .li .grow > .t { display: block; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .li .grow small { color: var(--muted); font-size: 12px; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .li.click { cursor: pointer; }
 .trade-card { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: center; padding: 13px 14px; border: 1px solid var(--line2); border-radius: 12px; background: var(--card); cursor: pointer; }

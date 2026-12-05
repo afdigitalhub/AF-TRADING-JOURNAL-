@@ -323,8 +323,10 @@
       if (p.max_trades_per_day && nToday >= Number(p.max_trades_per_day)) out.push({ icon: 'alert', tone: 'warn', text: `${nToday} trade(s) today — your plan's maximum is ${p.max_trades_per_day}.`, href: '#risk' });
       if (!p.reviewed_at || !AFStats.inRange(new Date(p.reviewed_at), today)) out.push({ icon: 'plan', tone: 'info', text: 'You have not reviewed your trading plan today.', href: '#plan' });
     } else if (d.accounts.length) out.push({ icon: 'plan', tone: 'info', text: 'Write your trading plan so the app can check your limits and show your checklist on every trade.', href: '#plan' });
+    const review = d.trades.filter((t) => t.needs_review);
+    if (review.length) out.push({ icon: 'edit', tone: 'warn', text: `${review.length} trade(s) imported from MT5 need your review: add emotions, reasons and screenshots.`, href: '#journal', act: 'review' });
     const week = Date.now() - 7 * 86400000;
-    const unreviewed = d.trades.filter((t) => t.status === 'closed' && t.closed.getTime() > week && (!t.emotions_after || !t.emotions_after.length));
+    const unreviewed = d.trades.filter((t) => !t.needs_review && t.status === 'closed' && t.closed.getTime() > week && (!t.emotions_after || !t.emotions_after.length));
     if (unreviewed.length) out.push({ icon: 'psychology', tone: 'info', text: `${unreviewed.length} trade(s) from the last 7 days have no "after" emotions recorded. Complete the review.`, href: '#journal' });
     try {
       const to = new Date(Date.now() + 24 * 3600000);
@@ -338,8 +340,9 @@
   AF.acts.notifications = async () => {
     const list = await AF.computeNotifications();
     AF.sheet(`<header><div><h2>Notifications</h2><div class="muted small">From your trades, plan and calendar</div></div><button class="btn icon ghost" data-close aria-label="Close">${AF.icon('x')}</button></header>
-      ${list.length ? `<div class="list">${list.map((x) => `<a class="li click" href="${x.href}" data-close style="color:inherit"><span class="${x.tone === 'bad' ? 'neg' : x.tone === 'warn' ? 'gold' : 'muted'}">${AF.icon(x.icon)}</span><div class="grow"><span style="white-space:normal">${AF.esc(x.text)}</span></div>${AF.icon('right')}</a>`).join('')}</div>` : AF.empty('bell', 'All clear', 'Nothing needs your attention right now.')}`);
+      ${list.length ? `<div class="list">${list.map((x) => `<a class="li click" href="${x.href}" data-close ${x.act === 'review' ? 'data-review="1"' : ''} style="color:inherit"><span class="${x.tone === 'bad' ? 'neg' : x.tone === 'warn' ? 'gold' : 'muted'}">${AF.icon(x.icon)}</span><div class="grow"><span style="white-space:normal">${AF.esc(x.text)}</span></div>${AF.icon('right')}</a>`).join('')}</div>` : AF.empty('bell', 'All clear', 'Nothing needs your attention right now.')}`);
   };
+  document.addEventListener('click', (e) => { if (e.target.closest('[data-review]')) AF.journalFilters = { review: '1' }; });
   AF.acts.search = () => {
     const sh = AF.sheet(`<header><h2>Search</h2><button class="btn icon ghost" data-close aria-label="Close">${AF.icon('x')}</button></header>
       <input id="gsq" placeholder="Search trades, lessons and pages…" autocomplete="off"><div id="gsr" style="margin-top:14px"></div>`, { wide: true });

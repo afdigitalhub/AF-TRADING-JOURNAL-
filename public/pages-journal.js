@@ -16,7 +16,7 @@
       if (args[0]) return detail(view, args[0]);
       const d = AF.state.data;
       if (!d.accounts.length) { location.hash = 'dashboard'; return; }
-      const f = AF.journalFilters = Object.assign({ q: '', period: 'all', from: '', to: '', symbol: '', outcome: '', strategy: '', direction: '', session: '', plan: '', account: '', sort: 'newest' }, AF.journalFilters || {});
+      const f = AF.journalFilters = Object.assign({ q: '', period: 'all', from: '', to: '', symbol: '', outcome: '', strategy: '', direction: '', session: '', plan: '', review: '', source: '', account: '', sort: 'newest' }, AF.journalFilters || {});
       AF.setTop({ title: 'Trading Journal', sub: 'Every trade you have recorded', actions: `<button class="btn" data-act="exportTrades">${icon('download')}<span class="act-label">Export CSV</span></button>${AF.addTradeBtn()}` });
       const symbols = [...new Set([...d.instruments.map((i) => i.symbol), ...d.trades.map((t) => t.symbol)])];
       view.innerHTML = `<div class="card flat" style="margin-bottom:16px"><form id="jf" class="fgrid" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr))">
@@ -29,6 +29,8 @@
           <label class="f"><span>Strategy</span><select name="strategy">${AF.opts([...d.strategies.map((s) => [s.id, s.name]), ['none', 'No strategy']], f.strategy, { blank: 'All strategies' })}</select></label>
           <label class="f"><span>Direction</span><select name="direction">${AF.opts([['buy', 'Buy'], ['sell', 'Sell']], f.direction, { blank: 'Buy & sell' })}</select></label>
           <label class="f"><span>Session</span><select name="session">${AF.opts(Object.entries(AFStats.SESSIONS), f.session, { blank: 'All sessions' })}</select></label>
+          <label class="f"><span>Review</span><select name="review">${AF.opts([['1', 'Needs review']], f.review, { blank: 'All trades' })}</select></label>
+          <label class="f"><span>Source</span><select name="source">${AF.opts([['mt5', 'From MT5']], f.source, { blank: 'All sources' })}</select></label>
           <label class="f"><span>Plan</span><select name="plan">${AF.opts([['yes', 'Followed plan'], ['no', 'Broke plan']], f.plan, { blank: 'Any' })}</select></label>
           ${d.accounts.length > 1 ? `<label class="f"><span>Account</span><select name="account">${AF.opts(d.accounts.map((a) => [a.id, a.name]), f.account, { blank: 'All accounts' })}</select></label>` : ''}
           <label class="f"><span>Sort</span><select name="sort">${AF.opts([['newest', 'Newest first'], ['oldest', 'Oldest first'], ['pnl_desc', 'Best result'], ['pnl_asc', 'Worst result']], f.sort)}</select></label>
@@ -51,7 +53,7 @@
         }
         list.innerHTML = `<div class="card hide-m">${AF.tradeTable(items)}</div>
           <div class="show-m" style="display:grid;gap:10px">${items.map((t) => `<a class="trade-card" href="#journal/${t.id}">${AF.symIcon(t.symbol).replace('sym-ic', 'sym-ic" style="width:36px;height:36px')}
-            <div style="min-width:0"><b>${esc(t.symbol)}</b> <span class="pill ${t.direction}" style="height:20px;min-width:38px;font-size:11px">${t.direction === 'buy' ? 'Buy' : 'Sell'}</span> <span class="muted small">${n(t.lot_size)} lots</span><div class="tiny muted">${AF.dt(t.closed || t.opened)}${t.strategy_name ? ' · ' + esc(t.strategy_name) : ''}</div></div>
+            <div style="min-width:0"><b>${esc(t.symbol)}</b> <span class="pill ${t.direction}" style="height:20px;min-width:38px;font-size:11px">${t.direction === 'buy' ? 'Buy' : 'Sell'}</span> <span class="muted small">${n(t.lot_size)} lots</span><div class="tiny muted">${AF.dt(t.closed || t.opened)}${t.strategy_name ? ' · ' + esc(t.strategy_name) : ''}</div>${t.needs_review ? '<span class="chip open" style="height:18px;font-size:10.5px;margin-top:4px">Needs review</span>' : ''}</div>
             <div style="text-align:right">${t.status === 'closed' ? `<b class="${AF.tone(t.net_pnl)}">${money(t.net_pnl, t.account_currency, { sign: true })}</b>` : '<span class="chip open">Open</span>'}<div class="tiny muted">${t.r !== null ? n(t.r) + 'R' : AF.cap(t.outcome || '')}</div></div></a>`).join('')}</div>
           ${items.length < Number((view.querySelector('#jCount').textContent.match(/^(\d+)/) || [0, 0])[1]) ? `<div style="text-align:center;margin-top:14px"><button class="btn" id="jMore">Load more</button></div>` : ''}`;
         const more = list.querySelector('#jMore'); if (more) more.onclick = () => AF.busy(more, () => load(true));
@@ -292,7 +294,8 @@
     const kv = (label, value) => `<div><span>${label}</span><b>${value}</b></div>`;
     const yes = (b) => (b ? `<span class="pos">${icon('check')}</span>` : '<span class="faint">—</span>');
     const hold = t.closed ? (t.closed - t.opened) / 60000 : null;
-    view.innerHTML = `<div class="row" style="margin-bottom:14px"><a class="btn sm ghost" href="#journal">${icon('left')}Journal</a></div>
+    view.innerHTML = `<div class="row" style="margin-bottom:14px"><a class="btn sm ghost" href="#journal">${icon('left')}Journal</a>${t.source === 'mt5' ? `<span class="chip pur">${t.magic && Number(t.magic) ? 'Bot trade · imported from MT5' : 'Imported from MT5'}</span>` : ''}</div>
+      ${t.needs_review ? `<div style="margin-bottom:16px">${AF.notice('warn', `<b>Needs your review.</b> The numbers came from MT5. Add your emotions, reasons, H1 → M15 → M5 checklist and screenshots, then save — it will be marked reviewed. <a href="#journal/${t.id}/edit">Review now →</a>`, 'edit')}</div>` : ''}
       <div class="grid g-wide">
         <div class="stack">
           <div class="card hl"><div class="row between"><div class="row"><span class="chip ${t.direction}">${t.direction === 'buy' ? 'Buy' : 'Sell'}</span>${AF.outcomeChip(t)}${t.strategy_name ? `<span class="chip pur">${esc(t.strategy_name)}</span>` : ''}${t.followed_plan === true ? '<span class="chip gold">Followed plan</span>' : t.followed_plan === false ? '<span class="chip loss">Broke plan</span>' : ''}</div><span class="muted small">${esc(t.account_name)}</span></div>

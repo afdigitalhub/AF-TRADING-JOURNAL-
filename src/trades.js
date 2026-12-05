@@ -121,6 +121,8 @@ module.exports = function trades({ route, db, json, download, send, readJson, Ht
     else if (q.get('strategy') && /^[0-9a-f-]{36}$/.test(q.get('strategy'))) add('t.strategy_id = ?', q.get('strategy'));
     if (['buy', 'sell'].includes(q.get('direction'))) add('t.direction = ?', q.get('direction'));
     if (Object.keys(S.SESSIONS).includes(q.get('session'))) add('t.session = ?', q.get('session'));
+    if (q.get('review') === '1') where.push('t.needs_review = true');
+    if (q.get('source') === 'mt5') where.push("t.source = 'mt5'");
     if (q.get('plan') === 'yes') where.push('t.followed_plan = true');
     if (q.get('plan') === 'no') where.push('t.followed_plan = false');
     const search = String(q.get('q') || '').trim().slice(0, 80);
@@ -180,7 +182,7 @@ module.exports = function trades({ route, db, json, download, send, readJson, Ht
     const own = await db.q('SELECT 1 FROM trades WHERE id = $1 AND user_id = $2', [m[1], u.id]);
     if (!own.rowCount) throw new HttpError(404, 'Trade not found.');
     const t = await cleanTrade(u, await readJson(req), m[1]);
-    await db.q(`UPDATE trades SET ${COLS.map((c, i) => `${c} = $${i + 3}`).join(', ')}, updated_at = now() WHERE id = $1 AND user_id = $2`, [m[1], u.id, ...COLS.map((c) => t[c])]);
+    await db.q(`UPDATE trades SET ${COLS.map((c, i) => `${c} = $${i + 3}`).join(', ')}, needs_review = false, updated_at = now() WHERE id = $1 AND user_id = $2`, [m[1], u.id, ...COLS.map((c) => t[c])]);
     logActivity(u.id, `Edited ${t.symbol} trade`, clientIp(req));
     json(res, 200, { ok: true });
   });
@@ -269,7 +271,7 @@ module.exports = function trades({ route, db, json, download, send, readJson, Ht
       db.q('SELECT id, name, description, rules, is_active FROM strategies WHERE user_id = $1 ORDER BY created_at', [u.id]),
       db.q(`SELECT t.id, t.account_id, t.symbol, t.strategy_id, t.status, t.direction, t.opened_at, t.closed_at, t.lot_size, t.entry_price, t.stop_loss, t.take_profit, t.exit_price,
           t.risk_percent, t.risk_amount, t.profit, t.commission, t.swap, t.net_pnl, t.floating_pnl, t.session, t.timeframe, t.outcome, t.followed_plan, t.emotions_before, t.emotions_after,
-          t.liquidity_sweep, t.pullback, t.order_block, t.fair_value_gap, t.m5_confirmation, t.rating, t.tags
+          t.liquidity_sweep, t.pullback, t.order_block, t.fair_value_gap, t.m5_confirmation, t.rating, t.tags, t.source, t.needs_review, t.magic
         FROM trades t WHERE t.user_id = $1 ORDER BY COALESCE(t.closed_at, t.opened_at) LIMIT 20000`, [u.id]),
       db.q('SELECT * FROM trading_plans WHERE user_id = $1', [u.id]),
       db.q(`SELECT DISTINCT ON (symbol) id, symbol, analysis_date, timeframe, bias, key_levels, bullish_scenario, bearish_scenario, invalidation_level, observations

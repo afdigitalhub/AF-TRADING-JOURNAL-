@@ -339,12 +339,13 @@ require('./src/trades')(ctx);
 require('./src/workspace')(ctx);
 const academy = require('./src/academy')(ctx);
 require('./src/reports')(ctx);
+require('./src/mt5')(ctx);
 
 /* ---------- static files ---------- */
 const TYPES = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
   '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.svg': 'image/svg+xml', '.ico': 'image/x-icon',
-  '.txt': 'text/plain; charset=utf-8', '.woff': 'font/woff', '.woff2': 'font/woff2',
+  '.txt': 'text/plain; charset=utf-8', '.mq5': 'application/octet-stream', '.woff': 'font/woff', '.woff2': 'font/woff2',
 };
 function serveStatic(req, res, pathname) {
   let rel;
@@ -360,6 +361,7 @@ function serveStatic(req, res, pathname) {
       'Content-Type': TYPES[ext] || 'application/octet-stream',
       'Cache-Control': noCache ? 'no-cache' : ext === '.woff' ? 'public, max-age=31536000, immutable' : 'public, max-age=3600',
       ...(file.endsWith('sw.js') ? { 'Service-Worker-Allowed': '/' } : {}),
+      ...(ext === '.mq5' ? { 'Content-Disposition': `attachment; filename="${path.basename(file)}"`, 'Cache-Control': 'no-cache' } : {}),
     });
   });
 }
