@@ -50,8 +50,8 @@
           return;
         }
         list.innerHTML = `<div class="card hide-m">${AF.tradeTable(items)}</div>
-          <div class="show-m" style="display:grid;gap:10px">${items.map((t) => `<a class="trade-card" href="#journal/${t.id}"><div class="dir ${t.direction}">${t.direction.toUpperCase()}</div>
-            <div style="min-width:0"><b>${esc(t.symbol)}</b> <span class="muted small">${n(t.lot_size)} lots</span><div class="tiny muted">${AF.dt(t.closed || t.opened)}${t.strategy_name ? ' · ' + esc(t.strategy_name) : ''}</div></div>
+          <div class="show-m" style="display:grid;gap:10px">${items.map((t) => `<a class="trade-card" href="#journal/${t.id}">${AF.symIcon(t.symbol).replace('sym-ic', 'sym-ic" style="width:36px;height:36px')}
+            <div style="min-width:0"><b>${esc(t.symbol)}</b> <span class="pill ${t.direction}" style="height:20px;min-width:38px;font-size:11px">${t.direction === 'buy' ? 'Buy' : 'Sell'}</span> <span class="muted small">${n(t.lot_size)} lots</span><div class="tiny muted">${AF.dt(t.closed || t.opened)}${t.strategy_name ? ' · ' + esc(t.strategy_name) : ''}</div></div>
             <div style="text-align:right">${t.status === 'closed' ? `<b class="${AF.tone(t.net_pnl)}">${money(t.net_pnl, t.account_currency, { sign: true })}</b>` : '<span class="chip open">Open</span>'}<div class="tiny muted">${t.r !== null ? n(t.r) + 'R' : AF.cap(t.outcome || '')}</div></div></a>`).join('')}</div>
           ${items.length < Number((view.querySelector('#jCount').textContent.match(/^(\d+)/) || [0, 0])[1]) ? `<div style="text-align:center;margin-top:14px"><button class="btn" id="jMore">Load more</button></div>` : ''}`;
         const more = list.querySelector('#jMore'); if (more) more.onclick = () => AF.busy(more, () => load(true));

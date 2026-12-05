@@ -35,10 +35,28 @@
     award: '<circle cx="12" cy="9" r="5.5"/><path d="m8.5 13.5-1.5 7 5-2.5 5 2.5-1.5-7"/>', play: '<path d="M7 4.5v15l12-7.5z"/>',
     link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>', external: '<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',
     copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>', layers: '<path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/>',
+    bell: '<path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2H4.5z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>', home: '<path d="M3.5 11 12 4l8.5 7"/><path d="M5.5 9.5V20h13V9.5M10 20v-5.5h4V20"/>',
+    tools: '<path d="M14.5 6.5a4 4 0 0 0 4.9 5.3l-7.6 7.6a2.1 2.1 0 0 1-3-3l7.6-7.6a4 4 0 0 1-1.9-2.3z"/><path d="M4 4l4 4M3 7l4-4"/>', chevdown: '<path d="m7 10 5 5 5-5"/>',
+    coins: '<ellipse cx="12" cy="6" rx="7" ry="2.8"/><path d="M5 6v4c0 1.5 3.1 2.8 7 2.8s7-1.3 7-2.8V6M5 10v4c0 1.5 3.1 2.8 7 2.8s7-1.3 7-2.8v-4M5 14v4c0 1.5 3.1 2.8 7 2.8s7-1.3 7-2.8v-4"/>',
+    flame: '<path d="M12 21c-3.9 0-6.5-2.7-6.5-6.3 0-3.2 2.2-5.3 3.5-7.4.4 1.8 1.4 3 2.6 3.6C11.5 7.6 13 4.8 15.3 3c-.2 3 1.2 4.6 2.4 6.4A7.4 7.4 0 0 1 18.5 15c0 3.5-2.6 6-6.5 6z"/><path d="M12 21c-1.8 0-3-1.2-3-2.9 0-1.6 1.2-2.6 2-3.7.8 1.4 1.8 1.7 2.4 1.4.5.8.6 1.5.6 2.3 0 1.7-1.2 2.9-2 2.9z"/>',
+    barsup: '<path d="M5 20v-5M10 20V11M15 20V8M20 20V4"/>', brain: '<path d="M9.5 4.5A3 3 0 0 0 4.7 7a3.2 3.2 0 0 0-1.2 5.2A3.3 3.3 0 0 0 6 18a3 3 0 0 0 3.5 2V4.5zM14.5 4.5A3 3 0 0 1 19.3 7a3.2 3.2 0 0 1 1.2 5.2A3.3 3.3 0 0 1 18 18a3 3 0 0 1-3.5 2V4.5z"/>',
+    candles: '<path d="M6 3v3M6 17v4M18 3v5M18 16v5M12 6v2M12 15v3"/><rect x="4" y="6" width="4" height="11" rx="1"/><rect x="16" y="8" width="4" height="8" rx="1"/><rect x="10" y="8" width="4" height="7" rx="1"/>',
+    globe: '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.4 2.6 3.5 5.4 3.5 8.5s-1.1 5.9-3.5 8.5c-2.4-2.6-3.5-5.4-3.5-8.5s1.1-5.9 3.5-8.5z"/>',
     target: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r=".8"/>', install: '<rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M12 7.5v7M9 12l3 3 3-3M10.5 18.5h3"/>',
   };
   AF.icon = (name, cls = '') => `<svg class="i ${cls}" viewBox="0 0 24 24" aria-hidden="true">${P[name] || P.info}</svg>`;
-  AF.logo = (size = 38) => `<svg class="mark" width="${size}" height="${size}" viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="lg1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7C3AED"/><stop offset="1" stop-color="#A855F7"/></linearGradient></defs><rect width="48" height="48" rx="12" fill="url(#lg1)"/><path d="M11 35 19.5 13h3L31 35h-4.6l-1.9-5.2h-7.1L15.5 35zm7.8-9h4.6l-2.3-6.4z" fill="#fff"/><path d="M30 13h9v3.8h-5v4.4h4.4V25H34v10h-4z" fill="#D6AE55"/></svg>`;
+  let uid = 0;
+  AF.logo = (size = 38, id = 'afg' + (++uid)) => `<svg class="mark" width="${size}" height="${size}" viewBox="0 0 56 48" aria-label="AF"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FBE7A6"/><stop offset=".45" stop-color="#E0B857"/><stop offset="1" stop-color="#A9781F"/></linearGradient></defs><g transform="translate(9.5 0) skewX(-12)" fill="url(#${id})"><path fill-rule="evenodd" d="M2 41 L13 7 H21 L32 41 H24.5 L22.4 34 H11.6 L9.5 41 Z M13.6 28 H20.4 L17 17.5 Z"/><path d="M30 7 H47 V12.6 H37 V19.4 H45 V25 H37 V41 H32.6 L30 33 Z"/></g></svg>`;
+  AF.verified = () => `<svg class="verified" viewBox="0 0 24 24" aria-label="Verified"><path d="M12 1.8l2.6 1.9 3.2-.1 1 3 2.6 1.9-1 3.1 1 3.1-2.6 1.9-1 3-3.2-.1L12 22.2l-2.6-1.9-3.2.1-1-3-2.6-1.9 1-3.1-1-3.1 2.6-1.9 1-3 3.2.1z" fill="#8B5CF6"/><path d="m8 12.2 2.7 2.7L16.2 9.4" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  // Instrument marks (drawn here, no outside images): EU flag, gold bars, Bitcoin, generic.
+  AF.symIcon = (sym) => {
+    const s = String(sym || '').toUpperCase();
+    if (s.startsWith('EUR')) { const st = Array.from({ length: 12 }, (_, i) => { const a = i * Math.PI / 6; return `<circle cx="${(12 + 5.2 * Math.cos(a)).toFixed(2)}" cy="${(12 + 5.2 * Math.sin(a)).toFixed(2)}" r=".95" fill="#FFCC00"/>`; }).join(''); return `<svg class="sym-ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="1" y="4" width="22" height="16" rx="3" fill="#1D3F9E"/>${st}</svg>`; }
+    if (s.startsWith('XAU') || s.includes('GOLD')) { const id = 'gb' + (++uid); return `<svg class="sym-ic" viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FCE38A"/><stop offset="1" stop-color="#C8922E"/></linearGradient></defs><path d="M2.5 20 4.6 14h6.3l2.1 6z" fill="url(#${id})"/><path d="M11 20l2.1-6h6.3l2.1 6z" fill="url(#${id})"/><path d="M6.8 13.2 8.9 7.2h6.3l2.1 6z" fill="url(#${id})"/><path d="M5.2 15.2h4.9M13.7 15.2h4.9M9.5 8.4h4.9" stroke="#FFF6D2" stroke-width=".8" stroke-linecap="round"/></svg>`; }
+    if (s.startsWith('BTC')) return `<svg class="sym-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#F7931A"/><path d="M9.2 6.4v11.2M9.2 6.9h4.1c1.6 0 2.7.9 2.7 2.3s-1.1 2.3-2.7 2.3H9.2m0 0h4.6c1.7 0 2.9 1 2.9 2.5s-1.2 2.5-2.9 2.5H9.2M10.8 5v2M13.2 5v2M10.8 17v2M13.2 17v2" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/></svg>`;
+    return `<svg class="sym-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#2A2350" stroke="#8B5CF6"/><text x="12" y="15.5" text-anchor="middle" font-size="9" font-weight="700" fill="#DDD6FE" font-family="Poppins,sans-serif">${AF.esc(s.slice(0, 2))}</text></svg>`;
+  };
+  AF.symCell = (sym) => `<span class="sym-cell">${AF.symIcon(sym)}${AF.esc(sym)}</span>`;
 
   /* ---------- text & numbers ---------- */
   const ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
@@ -156,7 +174,7 @@
   AF.downloadUrl = (url) => { const a = document.createElement('a'); a.href = url; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove(); };
 
   /* ---------- data ---------- */
-  AF.invalidate = () => { AF.state.data = null; };
+  AF.invalidate = () => { AF.state.data = null; AF._notesAt = 0; };
   AF.load = async (force = false) => {
     if (AF.state.data && !force) return AF.state.data;
     const d = await AF.get('/api/overview');
@@ -233,15 +251,35 @@
   ];
   AF.navLabel = (id) => (AF.NAV.find((n) => n.id === id) || {}).label || '';
   function renderShell() {
-    const u = AF.state.user;
-    document.getElementById('brand').innerHTML = `${AF.logo()}<div><b>AF Trading Journal</b><small>Journal · Analyse · Learn</small></div>`;
-    document.getElementById('nav').innerHTML = AF.NAV.map((n) => (n.grp ? `<div class="grp">${n.grp}</div>` : `<a href="#${n.id}" data-nav="${n.id}" title="${n.label}">${AF.icon(n.icon)}<span>${n.label}</span></a>`)).join('');
-    document.getElementById('me').innerHTML = `${AF.avatar(u)}<div><b>${AF.esc(u.name)}</b><small>${u.role === 'founder' ? 'Founder' : 'Trader'}</small></div>`;
+    document.getElementById('brand').innerHTML = `${AF.logo(44)}<div><b>AF Trading Journal</b><small>Journal • Academy • Analysis</small></div>`;
+    document.getElementById('nav').innerHTML = AF.NAV.map((n) => (n.grp ? `<div class="grp" aria-hidden="true"></div>` : `<a href="#${n.id}" data-nav="${n.id}" title="${n.label}">${AF.icon(n.icon)}<span>${n.label}</span></a>`)).join('');
+    renderPromo();
     const tb = document.getElementById('tabbar');
-    tb.innerHTML = `<a href="#dashboard" data-tab="dashboard">${AF.icon('dashboard')}Home</a><a href="#journal" data-tab="journal">${AF.icon('journal')}Journal</a>
-      <a href="#journal/new" class="fab" aria-label="Add trade">${AF.icon('plus')}</a><a href="#academy" data-tab="academy">${AF.icon('academy')}Academy</a><button data-act="more" data-tab="more">${AF.icon('menu')}More</button>`;
+    tb.innerHTML = `<a href="#dashboard" data-tab="dashboard">${AF.icon('home')}Home</a><a href="#journal" data-tab="journal">${AF.icon('journal')}Journal</a>
+      <a href="#academy" data-tab="academy">${AF.icon('academy')}Academy</a><button data-act="more" data-tab="tools">${AF.icon('tools')}Tools</button><a href="#profile" data-tab="profile">${AF.icon('profile')}Profile</a>`;
     tb.hidden = false;
   }
+  // Sidebar academy card — shows real progress from the academy.
+  AF.academySummary = null;
+  AF.loadAcademySummary = async (force) => {
+    if (AF.academySummary && !force) return AF.academySummary;
+    const a = await AF.get('/api/academy');
+    const done = new Set(a.progress.lessons.filter((x) => x.completed_at).map((x) => x.lesson_id));
+    const flat = a.modules.flatMap((m) => m.lessons.map((l) => ({ ...l, module: m })));
+    AF.academySummary = { a, done, total: flat.length, next: flat.find((l) => !done.has(l.id)) || null, flat };
+    return AF.academySummary;
+  };
+  async function renderPromo() {
+    const el = document.getElementById('promo'); if (!el) return;
+    let txt = 'Learn • Practice • Trade', btn = 'Start learning', href = '#academy';
+    try {
+      const s = await AF.loadAcademySummary();
+      if (s.done.size) { txt = `${Math.round(s.done.size / s.total * 100)}% complete · ${s.done.size}/${s.total} lessons`; btn = s.next ? 'Continue learning' : 'View certificates'; }
+      if (s.next) href = '#academy/lesson/' + s.next.id;
+    } catch { /* academy summary is optional here */ }
+    el.innerHTML = `<div class="promo"><div class="row nowrap"><span class="acad-ico" style="width:40px;height:40px;border-radius:12px;color:#D6AE55;border-color:rgba(214,174,85,.4);background:rgba(214,174,85,.1)">${AF.icon('academy')}</span><div><b>AF Trading Academy</b><small>${AF.esc(txt)}</small></div></div><a class="btn goldfill block" href="${href}">${btn} ${AF.icon('right')}</a></div>`;
+  }
+  AF.refreshPromo = () => { AF.academySummary = null; renderPromo(); };
   AF.acts.more = () => {
     const sh = AF.sheet(`<header><h2>All sections</h2><button class="btn icon ghost" data-close aria-label="Close">${AF.icon('x')}</button></header>
       <div class="grid g2" style="gap:8px">${AF.NAV.filter((n) => n.id).map((n) => `<a class="btn" style="justify-content:flex-start;height:46px" href="#${n.id}" data-close>${AF.icon(n.icon)}${n.label}</a>`).join('')}</div>
@@ -250,11 +288,80 @@
   };
   AF.acts.logout = async () => { await AF.post('/api/auth/logout').catch(() => {}); AF.state.user = null; AF.state.data = null; AF.closeSheet(); location.hash = ''; AF.showAuth(); };
 
-  AF.setTop = ({ title, sub = '', actions = '' }) => {
-    document.getElementById('topbar').innerHTML = `<a href="#dashboard" class="mbrand" aria-label="Dashboard">${AF.logo(32)}</a><div class="ttl"><h1>${AF.esc(title)}</h1>${sub ? `<div class="sub">${sub}</div>` : ''}</div><div class="row nowrap">${actions}</div>`;
+  /* ---------- top bar: title, actions, search, notifications, account ---------- */
+  AF.setTop = ({ title, sub = '', actions = '', verified = false, mobileTitle = '' }) => {
+    const u = AF.state.user || {};
+    const notes = AF.state.notes || [];
+    document.getElementById('topbar').innerHTML = `<a href="#dashboard" class="mbrand" aria-label="Dashboard">${AF.logo(34)}</a><div class="ttl"><h1>${mobileTitle ? `<span class="hide-m">${AF.esc(title)}</span><span class="show-m">${AF.esc(mobileTitle)}</span>` : AF.esc(title)}${verified && u.role === 'founder' ? AF.verified() : ''}</h1>${sub ? `<div class="sub">${sub}</div>` : ''}</div>
+      <div class="tb-right">${actions}<button class="icon-btn" data-act="search" aria-label="Search">${AF.icon('search')}</button>
+      <button class="icon-btn" data-act="notifications" aria-label="Notifications">${AF.icon('bell')}${notes.length ? '<span class="dot"></span>' : ''}</button>
+      <div class="relative"><button class="user-chip" data-act="userMenu">${AF.avatar(u, 'gold')}<div><b>${AF.esc(u.name || '')}</b><small>${u.role === 'founder' ? 'Founder' : 'Trader'}</small></div>${AF.icon('chevdown')}</button></div></div>`;
     document.title = `${title} · AF Trading Journal`;
   };
   AF.addTradeBtn = () => `<a class="btn pri" href="#journal/new">${AF.icon('plus')}<span class="act-label">Add trade</span></a>`;
+  AF.acts.userMenu = (b) => {
+    const wrap = b.parentElement;
+    const old = wrap.querySelector('.menu'); if (old) { old.remove(); return; }
+    wrap.insertAdjacentHTML('beforeend', `<div class="menu"><a href="#profile">${AF.icon('profile')}Profile</a><a href="#settings">${AF.icon('settings')}Settings</a><a href="#academy">${AF.icon('award')}Certificates & progress</a><button data-act="install">${AF.icon('install')}Install app</button><button data-act="logout">${AF.icon('logout')}Sign out</button></div>`);
+    setTimeout(() => document.addEventListener('click', function close(e) { if (!wrap.contains(e.target)) { const m = wrap.querySelector('.menu'); if (m) m.remove(); document.removeEventListener('click', close); } }), 0);
+  };
+
+  // Notifications are worked out from your own records — nothing is invented.
+  AF.computeNotifications = async () => {
+    const d = AF.state.data; if (!d) return [];
+    const out = [], tz = AF.tz();
+    const today = AFStats.periodRange('today', tz);
+    const open = d.trades.filter((t) => t.status === 'open');
+    if (open.length) out.push({ icon: 'clock', tone: 'warn', text: `${open.length} open trade${open.length > 1 ? 's' : ''}: ${open.map((t) => t.symbol).join(', ')}. Record the result when ${open.length > 1 ? 'they close' : 'it closes'}.`, href: '#journal' });
+    const p = d.plan;
+    if (p) {
+      const dayClosed = d.trades.filter((t) => t.status === 'closed' && AFStats.inRange(t.closed, today));
+      const dayNet = dayClosed.reduce((s, t) => s + t.net_pnl, 0);
+      const bal = d.accounts.reduce((s, a) => s + Number(a.balance), 0) - dayNet;
+      if (p.max_daily_loss_pct && bal > 0 && dayNet < 0 && -dayNet / bal * 100 >= Number(p.max_daily_loss_pct)) out.push({ icon: 'alert', tone: 'bad', text: `Daily loss limit reached (${AF.n(-dayNet / bal * 100)}%). Your plan says stop for today.`, href: '#risk' });
+      const nToday = d.trades.filter((t) => AFStats.inRange(t.opened, today)).length;
+      if (p.max_trades_per_day && nToday >= Number(p.max_trades_per_day)) out.push({ icon: 'alert', tone: 'warn', text: `${nToday} trade(s) today — your plan's maximum is ${p.max_trades_per_day}.`, href: '#risk' });
+      if (!p.reviewed_at || !AFStats.inRange(new Date(p.reviewed_at), today)) out.push({ icon: 'plan', tone: 'info', text: 'You have not reviewed your trading plan today.', href: '#plan' });
+    } else if (d.accounts.length) out.push({ icon: 'plan', tone: 'info', text: 'Write your trading plan so the app can check your limits and show your checklist on every trade.', href: '#plan' });
+    const week = Date.now() - 7 * 86400000;
+    const unreviewed = d.trades.filter((t) => t.status === 'closed' && t.closed.getTime() > week && (!t.emotions_after || !t.emotions_after.length));
+    if (unreviewed.length) out.push({ icon: 'psychology', tone: 'info', text: `${unreviewed.length} trade(s) from the last 7 days have no "after" emotions recorded. Complete the review.`, href: '#journal' });
+    try {
+      const to = new Date(Date.now() + 24 * 3600000);
+      const r = await AF.get(`/api/calendar?from=${new Date().toISOString()}&to=${to.toISOString()}`);
+      for (const e of r.events.filter((x) => x.impact === 'high').slice(0, 3)) out.push({ icon: 'calendar', tone: 'warn', text: `High-impact ${e.currency}: ${e.title} at ${AF.time(e.event_at)}.`, href: '#calendar' });
+    } catch { /* calendar optional */ }
+    AF.state.notes = out;
+    document.querySelectorAll('[data-act=notifications]').forEach((b) => { const dot = b.querySelector('.dot'); if (out.length && !dot) b.insertAdjacentHTML('beforeend', '<span class="dot"></span>'); if (!out.length && dot) dot.remove(); });
+    return out;
+  };
+  AF.acts.notifications = async () => {
+    const list = await AF.computeNotifications();
+    AF.sheet(`<header><div><h2>Notifications</h2><div class="muted small">From your trades, plan and calendar</div></div><button class="btn icon ghost" data-close aria-label="Close">${AF.icon('x')}</button></header>
+      ${list.length ? `<div class="list">${list.map((x) => `<a class="li click" href="${x.href}" data-close style="color:inherit"><span class="${x.tone === 'bad' ? 'neg' : x.tone === 'warn' ? 'gold' : 'muted'}">${AF.icon(x.icon)}</span><div class="grow"><span style="white-space:normal">${AF.esc(x.text)}</span></div>${AF.icon('right')}</a>`).join('')}</div>` : AF.empty('bell', 'All clear', 'Nothing needs your attention right now.')}`);
+  };
+  AF.acts.search = () => {
+    const sh = AF.sheet(`<header><h2>Search</h2><button class="btn icon ghost" data-close aria-label="Close">${AF.icon('x')}</button></header>
+      <input id="gsq" placeholder="Search trades, lessons and pages…" autocomplete="off"><div id="gsr" style="margin-top:14px"></div>`, { wide: true });
+    const inp = sh.querySelector('#gsq'), out = sh.querySelector('#gsr'); setTimeout(() => inp.focus(), 50);
+    let t;
+    const run = async () => {
+      const q = inp.value.trim().toLowerCase();
+      if (q.length < 2) { out.innerHTML = '<p class="muted small">Type at least two letters. Searches your trade notes, symbols, strategies, academy lessons and app sections.</p>'; return; }
+      const pages = AF.NAV.filter((n) => n.id && n.label.toLowerCase().includes(q));
+      let lessons = [];
+      try { const s = await AF.loadAcademySummary(); lessons = s.flat.filter((l) => l.title.toLowerCase().includes(q) || (l.objectives || []).some((o) => o.toLowerCase().includes(q))).slice(0, 8); } catch { /* ignore */ }
+      let trades = [];
+      try { trades = (await AF.get('/api/trades?limit=8&q=' + encodeURIComponent(q))).trades.map(AFStats.normTrade); } catch { /* ignore */ }
+      if (inp.value.trim().toLowerCase() !== q) return;
+      const sec = (h, body) => `<h4 style="margin:12px 0 6px" class="muted">${h}</h4><div class="list">${body}</div>`;
+      out.innerHTML = (pages.length ? sec('Sections', pages.map((n) => `<a class="li click" href="#${n.id}" data-close style="color:inherit">${AF.icon(n.icon)}<div class="grow"><b>${n.label}</b></div></a>`).join('')) : '') +
+        (trades.length ? sec('Trades', trades.map((x) => `<a class="li click" href="#journal/${x.id}" data-close style="color:inherit">${AF.symIcon(x.symbol)}<div class="grow"><b>${AF.esc(x.symbol)} ${x.direction}</b><small>${AF.dt(x.closed || x.opened)}</small></div>${x.status === 'closed' ? `<b class="${AF.tone(x.net_pnl)}">${AF.money(x.net_pnl, x.account_currency, { sign: true })}</b>` : '<span class="chip open">Open</span>'}</a>`).join('')) : '') +
+        (lessons.length ? sec('Academy lessons', lessons.map((l) => `<a class="li click" href="#academy/lesson/${l.id}" data-close style="color:inherit">${AF.icon('academy')}<div class="grow"><b>${AF.esc(l.title)}</b><small>Module ${l.module.number}: ${AF.esc(l.module.title)}</small></div></a>`).join('')) : '') ||
+        '<p class="muted small">No matches.</p>';
+    };
+    inp.oninput = () => { clearTimeout(t); t = setTimeout(run, 250); }; run();
+  };
 
   let renderToken = 0;
   AF.route = async () => {
@@ -265,7 +372,7 @@
     const page = AF.pages[name] || AF.pages.dashboard;
     const key = AF.pages[name] ? name : 'dashboard';
     document.querySelectorAll('[data-nav]').forEach((a) => a.classList.toggle('on', a.dataset.nav === key));
-    document.querySelectorAll('[data-tab]').forEach((a) => a.classList.toggle('on', a.dataset.tab === key || (a.dataset.tab === 'more' && !['dashboard', 'journal', 'academy'].includes(key))));
+    document.querySelectorAll('[data-tab]').forEach((a) => a.classList.toggle('on', a.dataset.tab === key || (a.dataset.tab === 'tools' && !['dashboard', 'journal', 'academy', 'profile'].includes(key))));
     const view = document.getElementById('view');
     const token = ++renderToken;
     if (document.getElementById('veil').classList.contains('show')) AF.closeSheet();
@@ -276,6 +383,7 @@
       if (page.needsData !== false) await AF.load();
       if (token !== renderToken) return;
       await page.render(view, args);
+      if (AF.state.data && !AF._notesAt) { AF._notesAt = 1; AF.computeNotifications().catch(() => {}); }
     } catch (e) {
       if (token !== renderToken) return;
       view.innerHTML = AF.notice('bad', `${AF.esc(e.message || 'This page could not be loaded.')} <a href="#" data-act="reload">Try again</a>`);

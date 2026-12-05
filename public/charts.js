@@ -61,6 +61,14 @@
     });
     el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="${esc(s.label || 'Chart')}">${g}${paths}<line class="hx" y1="${pad.t}" y2="${H - pad.b}" stroke="#94A3B8" stroke-opacity=".35" stroke-dasharray="3 3" visibility="hidden"/><circle class="hd" r="5" fill="${s.series[0].color || C.purple}" stroke="#0B1020" stroke-width="2" visibility="hidden"/><rect class="hit" x="${pad.l}" y="0" width="${W - pad.l - pad.r}" height="${H}" fill="transparent"/></svg>`;
     const svg = el.querySelector('svg'), tt = tooltip(el), hx = svg.querySelector('.hx'), hd = svg.querySelector('.hd');
+    if (s.lastPill) {
+      const lp = s.series[0].points[s.series[0].points.length - 1];
+      const pill = document.createElement('div'); pill.className = 'vpill'; pill.textContent = s.lastPill(lp.y);
+      const r0 = el.clientWidth / W;
+      pill.style.left = Math.max(90, X(s.series[0].points.length - 1) * r0 - 6) + 'px'; pill.style.top = (Y(lp.y) * (H ? 1 : 1)) + 'px';
+      el.appendChild(pill);
+      svg.insertAdjacentHTML('beforeend', `<circle cx="${X(s.series[0].points.length - 1)}" cy="${Y(lp.y)}" r="5" fill="#fff" stroke="${s.series[0].color || C.purple}" stroke-width="3"/>`);
+    }
     const move = (ev) => {
       const r = svg.getBoundingClientRect();
       const x = (ev.clientX - r.left) * (W / r.width);
@@ -133,16 +141,17 @@
     const size = s.size || 168;
     const total = items.reduce((a, b) => a + b.value, 0);
     if (!total) return none(el, size, s.empty);
-    const r = size / 2 - 10, c = 2 * Math.PI * r;
+    const sw = s.stroke || 16;
+    const r = size / 2 - sw / 2 - 2, c = 2 * Math.PI * r;
     let off = 0, arcs = '';
     for (const it of items) {
       const len = it.value / total * c;
-      arcs += `<circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="${it.color}" stroke-width="16" stroke-dasharray="${Math.max(0, len - 2)} ${c}" stroke-dashoffset="${-off}" transform="rotate(-90 ${size / 2} ${size / 2})"><title>${esc(it.label)}: ${it.value}</title></circle>`;
+      arcs += `<circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="${it.color}" stroke-width="${sw}" stroke-dasharray="${Math.max(0, len - (items.length > 1 ? 3 : 0))} ${c}" stroke-dashoffset="${-off}" transform="rotate(-90 ${size / 2} ${size / 2})"><title>${esc(it.label)}: ${it.value}</title></circle>`;
       off += len;
     }
-    el.innerHTML = `<div class="row nowrap" style="gap:18px;align-items:center"><svg viewBox="0 0 ${size} ${size}" width="${size}" height="${size}" style="flex:none;width:${size}px">${`<circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="#101526" stroke-width="16"/>`}${arcs}
-      ${s.center ? `<text x="50%" y="48%" text-anchor="middle" style="font-size:22px;font-weight:800;fill:#F8FAFC">${esc(s.center.value)}</text><text x="50%" y="62%" text-anchor="middle" style="font-size:11px;fill:#94A3B8">${esc(s.center.label)}</text>` : ''}</svg>
-      <div style="display:grid;gap:8px;font-size:12.5px;min-width:0">${items.map((it) => `<div class="row nowrap" style="gap:8px"><i style="width:10px;height:10px;border-radius:3px;background:${it.color};flex:none"></i><span style="color:#CBD5E1">${esc(it.label)}</span><b style="margin-left:auto;padding-left:10px">${it.value}</b><span style="color:#64748B">${Math.round(it.value / total * 100)}%</span></div>`).join('')}</div></div>`;
+    el.innerHTML = `<div class="row nowrap" style="gap:18px;align-items:center"><svg viewBox="0 0 ${size} ${size}" width="${size}" height="${size}" style="flex:none;width:${size}px">${`<circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="#101526" stroke-width="${sw}"/>`}${arcs}
+      ${s.center ? `<text x="50%" y="48%" text-anchor="middle" style="font-size:${s.centerSize || 22}px;font-weight:700;fill:#F8FAFC">${esc(s.center.value)}</text><text x="50%" y="62%" text-anchor="middle" style="font-size:11px;fill:#94A3B8">${esc(s.center.label)}</text>` : ''}</svg>
+      ${s.ringOnly ? '' : `<div style="display:grid;gap:8px;font-size:12.5px;min-width:0">${items.map((it) => `<div class="row nowrap" style="gap:8px"><i style="width:10px;height:10px;border-radius:3px;background:${it.color};flex:none"></i><span style="color:#CBD5E1">${esc(it.label)}</span><b style="margin-left:auto;padding-left:10px">${it.value}</b><span style="color:#64748B">${Math.round(it.value / total * 100)}%</span></div>`).join('')}</div>`}</div>`;
   }
 
   let ids = 0;

@@ -1,9 +1,9 @@
 // AF Trading Journal service worker: makes the app installable and loads the shell fast.
 // Account data (/api/) is never cached.
-const CACHE = 'afj-v1';
-const SHELL = ['/', '/styles.css?v=1', '/stats.js?v=1', '/calc.js?v=1', '/charts.js?v=1', '/diagrams.js?v=1', '/core.js?v=1', '/pages-overview.js?v=1', '/pages-journal.js?v=1',
-  '/pages-tools.js?v=1', '/pages-academy.js?v=1', '/pages-more.js?v=1', '/boot.js?v=1', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png',
-  '/fonts/fira-sans-Regular.woff', '/fonts/fira-sans-SemiBold.woff', '/fonts/fira-sans-ExtraBold.woff'];
+const CACHE = 'afj-v2';
+const SHELL = ['/', '/styles.css?v=2', '/stats.js?v=2', '/calc.js?v=2', '/charts.js?v=2', '/diagrams.js?v=2', '/core.js?v=2', '/pages-overview.js?v=2', '/pages-journal.js?v=2',
+  '/pages-tools.js?v=2', '/pages-academy.js?v=2', '/pages-more.js?v=2', '/boot.js?v=2', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png',
+  '/fonts/poppins-Regular.woff', '/fonts/poppins-Medium.woff', '/fonts/poppins-SemiBold.woff', '/fonts/poppins-Bold.woff'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => {
   e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));

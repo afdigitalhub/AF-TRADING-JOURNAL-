@@ -258,7 +258,7 @@ module.exports = function trades({ route, db, json, download, send, readJson, Ht
   /* ---------- everything the dashboards need, in one request ---------- */
   route('GET', /^\/api\/overview$/, async (req, res) => {
     const u = await requireUser(req);
-    const [acc, flows, inst, strat, tr, plan] = await Promise.all([
+    const [acc, flows, inst, strat, tr, plan, an] = await Promise.all([
       db.q(`SELECT a.*,
           COALESCE((SELECT SUM(CASE WHEN f.kind='deposit' THEN f.amount ELSE -f.amount END) FROM cash_flows f WHERE f.account_id = a.id), 0) AS net_flows,
           COALESCE((SELECT SUM(t.net_pnl) FROM trades t WHERE t.account_id = a.id AND t.status = 'closed'), 0) AS realised,
@@ -272,12 +272,14 @@ module.exports = function trades({ route, db, json, download, send, readJson, Ht
           t.liquidity_sweep, t.pullback, t.order_block, t.fair_value_gap, t.m5_confirmation, t.rating, t.tags
         FROM trades t WHERE t.user_id = $1 ORDER BY COALESCE(t.closed_at, t.opened_at) LIMIT 20000`, [u.id]),
       db.q('SELECT * FROM trading_plans WHERE user_id = $1', [u.id]),
+      db.q(`SELECT DISTINCT ON (symbol) id, symbol, analysis_date, timeframe, bias, key_levels, bullish_scenario, bearish_scenario, invalidation_level, observations
+        FROM market_analyses WHERE user_id = $1 ORDER BY symbol, analysis_date DESC, updated_at DESC`, [u.id]),
     ]);
     const accounts = acc.rows.map((a) => {
       const balance = Number(a.starting_balance) + Number(a.net_flows) + Number(a.realised);
       return { ...a, balance: Math.round(balance * 100) / 100, equity: Math.round((balance + Number(a.floating)) * 100) / 100 };
     });
-    json(res, 200, { accounts, flows: flows.rows, instruments: inst.rows, strategies: strat.rows, trades: tr.rows, plan: plan.rows[0] || null, emotions: EMOTIONS, timeframes: TIMEFRAMES, candles: CANDLES });
+    json(res, 200, { accounts, flows: flows.rows, instruments: inst.rows, strategies: strat.rows, trades: tr.rows, plan: plan.rows[0] || null, analyses: an.rows, emotions: EMOTIONS, timeframes: TIMEFRAMES, candles: CANDLES });
   });
 
   return { EMOTIONS };

@@ -15,8 +15,8 @@
     ${groups.length ? groups.map((g) => `<tr><td><b>${esc(labelFn(g))}</b></td><td class="n">${g.trades}</td><td class="n">${pct(g.winRate)}</td><td class="n ${AF.tone(g.netPnl)}">${money(g.netPnl, undefined, { sign: true })}</td><td class="n hide-m">${AF.pf(g.profitFactor)}</td><td class="n hide-m">${g.expectancyR !== null ? n(g.expectancyR) : '—'}</td></tr>`).join('') : '<tr><td colspan="6" class="muted">No closed trades in this period.</td></tr>'}</tbody></table></div>`;
   AF.tradeRow = (t) => {
     const inst = AF.state.data.instrumentBy[t.symbol];
-    return `<tr class="click" data-href="#journal/${t.id}"><td><span class="sym">${esc(t.symbol)}</span><div class="tiny muted">${AF.dt(t.closed || t.opened)}</div></td>
-    <td><span class="chip ${t.direction}">${t.direction === 'buy' ? 'Buy' : 'Sell'}</span></td><td class="n hide-m">${n(t.lot_size)}</td>
+    return `<tr class="click" data-href="#journal/${t.id}"><td>${AF.symCell(t.symbol)}<div class="tiny muted" style="margin-left:34px">${AF.dt(t.closed || t.opened)}</div></td>
+    <td><span class="pill ${t.direction}">${t.direction === 'buy' ? 'Buy' : 'Sell'}</span></td><td class="n hide-m">${n(t.lot_size)}</td>
     <td class="n hide-m">${AF.price(t.entry_price, inst && inst.digits)}</td><td class="n hide-m">${t.exit_price !== null ? AF.price(t.exit_price, inst && inst.digits) : '—'}</td>
     <td class="n ${t.status === 'closed' ? AF.tone(t.net_pnl) : ''}">${t.status === 'closed' ? money(t.net_pnl, undefined, { sign: true }) : `<span class="muted">${t.floating_pnl !== null ? money(t.floating_pnl, undefined, { sign: true }) + ' floating' : 'open'}</span>`}</td>
     <td class="n hide-m">${t.r !== null ? n(t.r) + 'R' : '—'}</td><td>${AF.outcomeChip(t)}</td></tr>`;
@@ -48,56 +48,118 @@
 
   /* ---------- dashboard ---------- */
   let calMonth = null;
+  // Illustration for the academy banner (drawn in code).
+  const ACAD_ART = `<svg viewBox="0 0 320 190" aria-hidden="true"><defs><linearGradient id="scr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#14112E"/><stop offset="1" stop-color="#0A0B1C"/></linearGradient><linearGradient id="bk" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#3B2A6B"/><stop offset="1" stop-color="#22184A"/></linearGradient><radialGradient id="glw" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#A855F7" stop-opacity=".55"/><stop offset="1" stop-color="#A855F7" stop-opacity="0"/></radialGradient></defs>
+    <ellipse cx="190" cy="100" rx="140" ry="90" fill="url(#glw)"/>
+    <rect x="20" y="150" width="120" height="14" rx="3" fill="url(#bk)"/><rect x="28" y="138" width="104" height="13" rx="3" fill="#2B1F55"/><rect x="24" y="164" width="128" height="10" rx="3" fill="#1C1538"/><path d="M30 144h92M28 157h104" stroke="#D6AE55" stroke-opacity=".5"/>
+    <path d="M118 22 h170 a8 8 0 0 1 8 8 v104 h-186 v-104 a8 8 0 0 1 8 -8z" fill="#1E1B33" stroke="#3D3566"/><rect x="118" y="30" width="170" height="98" rx="3" fill="url(#scr)"/>
+    ${(() => { let x = 126, y = 100, out = ''; const seq = [4, -3, 6, 5, -4, 7, -2, 6, 8, -5, 6, 7, -3, 9, 6, -4, 8]; for (const v of seq) { const up = v > 0, h = Math.abs(v) * 2.2; const top = up ? y - h : y; out += `<line x1="${x + 3}" y1="${top - 4}" x2="${x + 3}" y2="${top + h + 4}" stroke="${up ? '#16C784' : '#F05252'}" stroke-width="1"/><rect x="${x}" y="${top}" width="6" height="${Math.max(2, h)}" rx="1" fill="${up ? '#16C784' : '#F05252'}"/>`; y = up ? y - h * 0.7 : y + h * 0.6; x += 9.5; } return out; })()}
+    <polyline points="126,104 160,92 194,84 228,70 262,56 284,44" fill="none" stroke="#A855F7" stroke-width="1.6" stroke-opacity=".8"/>
+    <path d="M100 134 h214 l-10 14 h-194z" fill="#2A2547" stroke="#3D3566"/><rect x="186" y="136" width="42" height="4" rx="2" fill="#3D3566"/></svg>`;
+  const MOD_ICON = { m01: 'journal', m02: 'analytics', m03: 'candles', m04: 'target', m05: 'candles', m06: 'layers', m07: 'risk', m08: 'target', m09: 'brain', m10: 'play', m11: 'globe', m12: 'calendar' };
+  const MOD_ART = { m01: 'pair', m02: 'mtf', m03: 'trend-up', m04: 'liquidity', m05: 'candle', m06: 'mtf', m07: 'rr', m08: 'pullback', m09: 'drawdown', m10: 'orders', m11: 'correlation', m12: 'sessions' };
+  const PATHS = [['m01', 'Forex basics', 'journal'], ['m02', 'Market analysis', 'analytics'], ['m03', 'Market structure', 'candles'], ['m08', 'Trading strategy', 'target'], ['m07', 'Risk management', 'risk'], ['m09', 'Trading psychology', 'brain'], ['m10', 'Trade execution', 'play'], ['m11', 'Your three markets', 'globe']];
+  const biasBars = (b) => `<span class="bars ${b === 'bearish' ? 'bear' : b === 'bullish' ? '' : 'neutral'}">${[6, 9, 12, 15, 18].map((h) => `<i style="height:${h}px"></i>`).join('')}</span>`;
+  function setupList(d) {
+    const syms = (d.plan && d.plan.instruments && d.plan.instruments.length ? d.plan.instruments : ['EURUSD', 'XAUUSD', 'BTCUSD']).slice(0, 5);
+    const by = Object.fromEntries((d.analyses || []).map((a) => [a.symbol, a]));
+    const today = AF.ymd();
+    return `<div class="list setup">${syms.map((s) => { const a = by[s]; const line = a ? (a.key_levels || a.bullish_scenario || a.bearish_scenario || a.observations || '') : '';
+      return `<a class="li click" href="${a ? '#analysis/' + a.id : '#analysis/new/' + s}" style="color:inherit">${AF.symIcon(s).replace('sym-ic', 'sym-ic" style="width:32px;height:32px')}<div class="grow"><b>${esc(s)}</b><small>${a ? `${a.bias ? AF.cap(a.bias) + ' bias' : 'Analysis'}${line ? ' · ' + esc(line.slice(0, 60)) : ''}${String(a.analysis_date).slice(0, 10) !== today ? ' · ' + AF.plainDate(a.analysis_date) : ''}` : 'No analysis yet — plan this market'}</small></div>${a && a.bias ? biasBars(a.bias) : `<span class="muted">${icon('plus')}</span>`}</a>`; }).join('')}</div>`;
+  }
+  const ratioLabel = (r) => (r === null ? '' : r >= 2 ? 'Optimal' : r >= 1.5 ? 'Good' : r >= 1 ? 'Fair' : 'Low');
+  const chg = (cur, prev, kind) => {
+    if (prev === null || prev === undefined || cur === null || cur === undefined) return '';
+    if (kind === 'pts') { const v = (cur - prev) * 100; return `<span class="chg ${v > 0.05 ? 'up' : v < -0.05 ? 'down' : 'flat'}" title="Change vs previous period">${v > 0 ? '↑ +' : v < 0 ? '↓ −' : ''}${Math.abs(v).toFixed(1)} pts</span>`; }
+    if (!prev) return '';
+    const v = (cur - prev) / Math.abs(prev) * 100;
+    return `<span class="chg ${v > 0.05 ? 'up' : v < -0.05 ? 'down' : 'flat'}" title="Change vs previous period">${v > 0 ? '↑ +' : v < 0 ? '↓ −' : ''}${Math.abs(v).toFixed(1)}%</span>`;
+  };
   AF.pages.dashboard = {
     title: 'Dashboard',
     async render(view) {
       const d = AF.state.data;
       if (!d.accounts.length) return onboarding(view);
       const x = AF.derive();
-      const s = x.summary, ccy = x.ccy;
-      AF.setTop({ title: 'Dashboard', sub: `${esc(AFStats.PERIODS[x.f.period])} · ${esc(x.accounts.length === 1 ? x.accounts[0].name : 'All accounts')} · ${esc(ccy)}`, actions: AF.addTradeBtn() });
+      const s = x.summary, ccy = x.ccy, u = AF.state.user;
+      AF.setTop({ title: `Welcome back, ${u.name}`, mobileTitle: 'AF Trading Journal', verified: true, sub: 'Track, learn, analyse and grow as a professional trader.', actions: `<span class="hide-m">${AF.addTradeBtn()}</span>` });
       const fb = AF.filterBar(() => AF.pages.dashboard.render(view));
+      // previous period of the same length, for the change badges
+      let prev = null;
+      if (x.range.from) { const len = (x.range.to || new Date()) - x.range.from; const pr = { from: new Date(x.range.from.getTime() - len), to: x.range.from }; prev = AFStats.summarize(x.all.filter((t) => t.status === 'closed' && AFStats.inRange(t.closed, pr))); }
       const startBal = x.curve[0] ? x.curve[0].balance : 0;
       const ret = startBal > 0 ? s.netPnl / startBal : null;
-      const days = AFStats.byDay(x.closed, x.tz);
-      const months = AFStats.byMonth(x.closed, x.tz);
-      const syms = AFStats.bySymbol(x.closed);
-      const recent = [...x.all].sort((a, b) => (b.closed || b.opened) - (a.closed || a.opened)).slice(0, 8);
+      const invested = x.accounts.reduce((a, b) => a + Number(b.starting_balance), 0) + x.flows.filter((f) => f.kind === 'deposit').reduce((a, f) => a + Number(f.amount), 0);
+      const allNet = x.all.filter((t) => t.status === 'closed').reduce((a, t) => a + t.net_pnl, 0);
+      const days = AFStats.byDay(x.closed, x.tz), months = AFStats.byMonth(x.closed, x.tz), syms = AFStats.bySymbol(x.closed);
+      const recent = [...x.all].sort((a, b) => (b.closed || b.opened) - (a.closed || a.opened)).slice(0, 6);
       const elems = [['liquidity_sweep', 'Liquidity sweep'], ['pullback', 'Pullback'], ['order_block', 'Order block'], ['fair_value_gap', 'Fair value gap'], ['m5_confirmation', 'M5 confirmation']];
       const recorded = s.planFollowed + s.planBroken;
       const followed = x.closed.filter((t) => t.followed_plan === true), broken = x.closed.filter((t) => t.followed_plan === false);
-      view.innerHTML = `${fb.html}
-        ${x.open.length ? AF.notice('warn', `You have <b>${x.open.length}</b> open trade${x.open.length > 1 ? 's' : ''}. Floating P/L (entered by you): <b class="${AF.tone(x.floating)}">${money(x.floating, ccy, { sign: true })}</b> — not counted as realised profit until closed.`, 'clock') + '<div style="height:14px"></div>' : ''}
-        <div class="kpis">
-          ${AF.kpi('Current account balance', money(x.balance, ccy), 'Realised · all time', 'accent big', 'Starting balance + deposits − withdrawals + net P/L of every closed trade.')}
-          ${AF.kpi('Equity', money(x.equity, ccy), x.open.length ? `incl. ${money(x.floating, ccy, { sign: true })} floating` : 'No open trades', 'big', 'Balance plus the floating P/L you entered on open trades.')}
-          ${AF.kpi('Realised P/L', `<span class="${AF.tone(s.netPnl)}">${money(s.netPnl, ccy, { sign: true })}</span>`, ret !== null ? `${pct(ret, 2, true)} of opening balance` : 'Net of costs', 'big', 'Net of commission and swap, closed trades in this period.')}
-          ${AF.kpi('Win rate', pct(s.winRate), `${s.wins}W · ${s.losses}L · ${s.breakeven}BE`, 'big', 'Winning trades ÷ all closed trades (breakeven trades included in the total).')}
+      let acad = null; try { acad = await AF.loadAcademySummary(); } catch { acad = null; }
+      const next = acad && acad.next;
+      const modPct = (mid) => { if (!acad) return 0; const m = acad.a.modules.find((z) => z.id === mid); return m ? m.lessons.filter((l) => acad.done.has(l.id)).length / m.lessons.length : 0; };
+      const first = String(u.name || '').split(' ')[0];
+      const periodSel = `<select id="eqPeriod" style="width:auto;height:34px;font-size:12.5px;padding:0 30px 0 12px">${AF.opts(Object.entries(AFStats.PERIODS).filter(([k]) => k !== 'custom'), x.f.period === 'custom' ? 'all' : x.f.period)}</select>`;
+      view.innerHTML = `
+        <div class="show-m stack" style="margin-bottom:18px">
+          <div class="m-hero"><h2>Hello, ${esc(first)} 👋</h2><div class="muted small">Track, learn and grow</div></div>
+          <a class="growth" href="#performance" style="display:block;color:inherit"><div class="row between"><span class="muted small" style="color:#DDD6FE">Account balance</span>${invested > 0 ? `<span class="chg ${allNet >= 0 ? 'up' : 'down'}" title="Net trading result on money funded">${allNet >= 0 ? '↑ +' : '↓ −'}${Math.abs(allNet / invested * 100).toFixed(1)}%</span>` : ''}</div>
+            <div class="v">${money(x.balance, ccy)}</div><div id="mSpark" style="margin-top:6px"></div></a>
+          <div class="tiles3"><div><span>Trades</span><b>${s.trades}</b></div><div><span>Win rate</span><b>${pct(s.winRate)}</b></div><div><span>R:R</span><b>${s.avgPlannedRR !== null ? '1:' + n(s.avgPlannedRR, 1) : '—'}</b></div></div>
+          <div class="quick"><a href="#journal/new" class="add"><span class="q">${icon('plus')}</span>Add trade</a><a href="#journal"><span class="q">${icon('journal')}</span>Journal</a><a href="#analytics"><span class="q">${icon('analytics')}</span>Analysis</a><a href="#academy"><span class="q">${icon('academy')}</span>Academy</a></div>
+          <div class="card"><header><h3>Today's setup</h3><span class="chip pur">Your analysis</span></header>${setupList(d)}</div>
         </div>
-        <div class="kpis" style="margin-top:12px">
-          ${AF.kpi('Total trades', String(s.trades), x.open.length ? `+ ${x.open.length} open` : 'Closed in period')}
-          ${AF.kpi('Winning trades', `<span class="pos">${s.wins}</span>`)}
-          ${AF.kpi('Losing trades', `<span class="neg">${s.losses}</span>`)}
-          ${AF.kpi('Breakeven trades', String(s.breakeven))}
-          ${AF.kpi('Average win', `<span class="pos">${money(s.avgWin, ccy)}</span>`)}
-          ${AF.kpi('Average loss', `<span class="neg">${money(s.avgLoss, ccy)}</span>`)}
-          ${AF.kpi('Profit factor', AF.pf(s.profitFactor), 'Gross profit ÷ gross loss', '', 'Above 1 means the period made money after costs.')}
-          ${AF.kpi('Average risk-to-reward', s.avgPlannedRR !== null ? `1 : ${n(s.avgPlannedRR)}` : '—', s.rrTrades ? `Planned, ${s.rrTrades} trades with SL & TP` : 'Needs stop-loss and take-profit', '', 'Distance to take-profit ÷ distance to stop-loss at entry.')}
+        ${fb.html}
+        ${x.open.length ? AF.notice('warn', `You have <b>${x.open.length}</b> open trade${x.open.length > 1 ? 's' : ''}. Floating P/L (entered by you): <b class="${AF.tone(x.floating)}">${money(x.floating, ccy, { sign: true })}</b> — not counted as realised profit until closed.`, 'clock') + '<div style="height:14px"></div>' : ''}
+        <div class="stats4 hide-m">
+          <a class="stat purple" href="#journal" style="color:inherit"><span class="ic">${icon('target')}</span><div class="meta"><span class="l">Total trades</span><b class="v">${s.trades}</b><span class="tiny muted">${s.wins}W · ${s.losses}L · ${s.breakeven}BE</span></div>${prev ? chg(s.trades, prev.trades) : ''}</a>
+          <a class="stat green" href="#analytics" style="color:inherit"><span class="ic">${icon('barsup')}</span><div class="meta"><span class="l">Win rate</span><b class="v">${pct(s.winRate)}</b><span class="tiny muted">${s.wins} of ${s.trades} trades won</span></div>${prev && prev.trades && s.trades ? chg(s.winRate, prev.winRate, 'pts') : ''}</a>
+          <a class="stat gold" href="#performance" style="color:inherit"><span class="ic">${icon('coins')}</span><div class="meta"><span class="l">Net profit</span><b class="v ${s.netPnl < 0 ? 'neg' : ''}">${money(s.netPnl, ccy, { sign: true })}</b><span class="tiny muted">After costs</span></div>${ret !== null && s.trades ? `<span class="chg ${ret > 0 ? 'up' : ret < 0 ? 'down' : 'flat'}" title="Return on the opening balance of this period">${ret > 0 ? '↑ +' : ret < 0 ? '↓ −' : ''}${Math.abs(ret * 100).toFixed(1)}%</span>` : ''}</a>
+          <a class="stat red" href="#risk" style="color:inherit"><span class="ic">${icon('flame')}</span><div class="meta"><span class="l">Risk/Reward</span><b class="v">${s.avgPlannedRR !== null ? '1 : ' + n(s.avgPlannedRR, 1) : '—'}</b><span class="tiny muted">${s.rrTrades ? 'Average planned' : 'Needs stop and target'}</span></div>${s.avgPlannedRR !== null ? `<span class="chg ${s.avgPlannedRR >= 1.5 ? 'tag' : 'down'}">${ratioLabel(s.avgPlannedRR)}</span>` : ''}</a>
+        </div>
+        <div class="kpis kpis4" style="margin-top:16px">
+          ${AF.kpi('Current account balance', money(x.balance, ccy), 'Realised · all time', 'accent', 'Starting balance + deposits − withdrawals + net P/L of every closed trade.')}
+          ${AF.kpi('Equity', money(x.equity, ccy), x.open.length ? `incl. ${money(x.floating, ccy, { sign: true })} floating` : 'No open trades', '', 'Balance plus the floating P/L you entered on open trades.')}
+          ${AF.kpi('Average win', `<span class="pos">${money(s.avgWin, ccy)}</span>`)}${AF.kpi('Average loss', `<span class="neg">${money(s.avgLoss, ccy)}</span>`)}
+          ${AF.kpi('Profit factor', AF.pf(s.profitFactor), 'Gross profit ÷ gross loss')}
           ${AF.kpi('Maximum drawdown', `<span class="${x.dd.maxAbs > 0 ? 'neg' : ''}">${money(-x.dd.maxAbs, ccy)}</span>`, pct(x.dd.maxPct, 2) + ' from peak', '', 'Largest fall from a balance peak within this period. Deposits and withdrawals are not counted as gains or losses.')}
           ${AF.kpi('Fees & commissions', money(s.fees, ccy), `Commission ${money(s.commission, ccy)} · swap ${money(s.swap, ccy, { sign: true })}`)}
+          ${AF.kpi('Expectancy', `<span class="${AF.tone(s.expectancy)}">${money(s.expectancy, ccy, { sign: true })}</span>`, s.expectancyR !== null ? `${n(s.expectancyR)} R per trade` : 'Average per trade')}
         </div>
         <div class="grid g-wide" style="margin-top:16px">
-          <div class="card"><header><div><h3>Equity curve</h3><div class="sub">Account balance after each closed trade, deposit and withdrawal</div></div></header><div id="cEq"></div></div>
-          <div class="card"><header><div><h3>By instrument</h3><div class="sub">Net P/L in this period</div></div></header><div id="cSym"></div>
-            <div class="sep"></div><div class="list">${syms.map((g) => `<div class="li"><div class="grow"><b>${esc(g.key)}</b><small>${g.trades} trade${g.trades === 1 ? '' : 's'} · win rate ${pct(g.winRate)} · PF ${AF.pf(g.profitFactor)}</small></div><b class="${AF.tone(g.netPnl)}">${money(g.netPnl, ccy, { sign: true })}</b></div>`).join('') || '<p class="muted small">No closed trades in this period.</p>'}</div></div>
+          <div class="card"><header><div><h3>Equity curve</h3><div class="sub">Balance after each closed trade, deposit and withdrawal</div></div>${periodSel}</header><div id="cEq"></div></div>
+          <div class="card"><header><h3>Trade distribution</h3></header>
+            <div class="dist"><div id="cDist"></div><div class="lg">
+              <div><i style="background:#16C784"></i>Wins (${s.wins})<em>${pct(s.winRate)}</em></div>
+              <div><i style="background:#F05252"></i>Losses (${s.losses})<em>${pct(s.lossRate)}</em></div>
+              <div><i style="background:#94A3B8"></i>Breakeven (${s.breakeven})<em>${s.trades ? pct(s.breakeven / s.trades) : '—'}</em></div></div></div>
+            <div class="sep"></div><div class="list">${syms.slice(0, 3).map((g) => `<div class="li">${AF.symIcon(g.key)}<div class="grow"><b>${esc(g.key)}</b><small>${g.trades} trade${g.trades === 1 ? '' : 's'} · win rate ${pct(g.winRate)}</small></div><b class="${AF.tone(g.netPnl)}">${money(g.netPnl, ccy, { sign: true })}</b></div>`).join('') || '<p class="muted small" style="margin:0">No closed trades in this period.</p>'}</div></div>
         </div>
+        <div class="grid g-wide" style="margin-top:16px">
+          <div class="card"><header><h3>Recent trades</h3><a class="small" href="#journal">View all ${icon('right')}</a></header>
+            ${recent.length ? `<div class="tbl-wrap"><table><thead><tr><th>Pair</th><th>Type</th><th class="n hide-m">Entry</th><th class="n hide-m">Exit</th><th class="n">P/L</th><th class="n hide-m">R:R</th><th class="n">Date</th></tr></thead><tbody>
+              ${recent.map((t) => { const ins = d.instrumentBy[t.symbol]; return `<tr class="click" data-href="#journal/${t.id}"><td>${AF.symCell(t.symbol)}</td><td><span class="pill ${t.direction}">${t.direction === 'buy' ? 'Buy' : 'Sell'}</span></td><td class="n hide-m">${AF.price(t.entry_price, ins && ins.digits)}</td><td class="n hide-m">${t.exit_price !== null ? AF.price(t.exit_price, ins && ins.digits) : '—'}</td>
+                <td class="n ${t.status === 'closed' ? AF.tone(t.net_pnl) : ''}">${t.status === 'closed' ? money(t.net_pnl, ccy, { sign: true }) : '<span class="chip open">Open</span>'}</td><td class="n hide-m">${t.plannedRR !== null ? '1:' + n(t.plannedRR, 1) : '—'}</td><td class="n">${AF.dateShort(t.closed || t.opened)}</td></tr>`; }).join('')}</tbody></table></div>`
+              : AF.empty('journal', 'No trades yet', 'Record your first trade to start building your statistics.', `<a class="btn pri" href="#journal/new">${icon('plus')}Add trade</a>`)}</div>
+          <div class="card hide-m"><header><h3>Today's setup</h3><span class="chip pur">From your analysis</span></header>${setupList(d)}<a class="btn sm block" style="margin-top:12px" href="#analysis">${icon('analysis')}Open market analysis</a></div>
+        </div>
+        <div class="grid g-wide" style="margin-top:16px">
+          <div class="acad-banner"><div><div class="row nowrap" style="gap:16px;align-items:flex-start"><span class="acad-ico">${icon('academy')}</span><div><h2>Trading Academy</h2><p>A complete step-by-step forex course — ${acad ? acad.a.modules.length : 12} modules, ${acad ? acad.total : 78} lessons, quizzes and certificates — to help you trade with knowledge and discipline.</p>
+            <a class="btn pri" href="${next ? '#academy/lesson/' + next.id : '#academy'}">${acad && acad.done.size ? 'Continue learning' : 'Start learning'} ${icon('right')}</a></div></div></div><div class="art">${ACAD_ART}</div></div>
+          <div class="card"><header><h3>${acad && acad.done.size ? 'Continue course' : 'Start the course'}</h3><a class="small" href="#academy">All modules ${icon('right')}</a></header>
+            ${next ? `<a class="row nowrap" style="gap:14px;color:inherit" href="#academy/lesson/${next.id}"><span class="course-thumb">${window.AFDiagrams.render(MOD_ART[next.module.id] || 'mtf')}<span class="play">${icon('play')}</span></span><div style="min-width:0;flex:1"><b style="display:block">${esc(next.title)}</b><span class="muted small">Module ${next.module.number}: ${esc(next.module.title)}</span>
+              <div class="row nowrap" style="margin-top:10px;gap:10px"><div class="progress" style="flex:1"><i style="width:${modPct(next.module.id) * 100}%"></i></div><span class="small">${Math.round(modPct(next.module.id) * 100)}%</span></div></div></a>`
+              : acad ? AF.notice('good', 'Every lesson is complete. Pass each final assessment to earn all certificates.') : '<p class="muted small">The academy could not be loaded right now.</p>'}</div>
+        </div>
+        <div class="card" style="margin-top:16px"><header><h3>Learning paths</h3><a class="small" href="#academy">View all modules ${icon('right')}</a></header>
+          <div class="paths">${PATHS.map(([mid, label, ic]) => `<a class="path" href="#academy/module/${mid}">${icon(ic)}<span>${label}</span><span class="progress"><i style="width:${modPct(mid) * 100}%"></i></span></a>`).join('')}</div></div>
         <div class="grid g2" style="margin-top:16px">
           <div class="card"><header><div><h3>Daily performance</h3><div class="sub">Net P/L per trading day</div></div></header><div id="cDay"></div></div>
           <div class="card"><header><div><h3>Monthly performance</h3><div class="sub">Net P/L per month</div></div></header><div id="cMon"></div></div>
         </div>
         <div class="grid g-wide" style="margin-top:16px">
-          <div class="card"><header><div><h3>Recent trades</h3></div><a class="btn sm" href="#journal">View journal ${icon('right')}</a></header>
-            ${recent.length ? AF.tradeTable(recent) : AF.empty('journal', 'No trades yet', 'Record your first trade to start building your statistics.', `<a class="btn pri" href="#journal/new">${icon('plus')}Add trade</a>`)}</div>
+          <div class="card"><header><div><h3>Instrument performance</h3><div class="sub">Net P/L in this period</div></div><a class="small" href="#analytics">Compare ${icon('right')}</a></header><div id="cSym"></div></div>
           <div class="card"><header><div><h3>Trading calendar</h3><div class="sub" id="calTitle"></div></div><div class="row nowrap"><button class="btn sm icon" id="calPrev" aria-label="Previous month">${icon('left')}</button><button class="btn sm icon" id="calNext" aria-label="Next month">${icon('right')}</button></div></header><div id="cal"></div></div>
         </div>
         <div class="grid g2" style="margin-top:16px">
@@ -111,17 +173,19 @@
             ${s.trades ? `<div class="tbl-wrap"><table><thead><tr><th>Element</th><th class="n">Present</th><th class="n">Win rate with</th><th class="n">Net with</th></tr></thead><tbody>${elems.map(([k, l]) => { const w = x.closed.filter((t) => t[k]); const ws = AFStats.summarize(w); return `<tr><td>${l}</td><td class="n">${pct(w.length / s.trades, 0)}</td><td class="n">${pct(ws.winRate)}</td><td class="n ${AF.tone(ws.netPnl)}">${w.length ? money(ws.netPnl, ccy, { sign: true }) : '—'}</td></tr>`; }).join('')}</tbody></table></div>` : '<p class="muted small">Record the setup details on each trade to see which elements matter for you.</p>'}</div>
         </div>`;
       fb.bind(view);
-      AFCharts.line(view.querySelector('#cEq'), { height: 280, series: [{ points: AF.equityPoints(x.curve), area: true, color: AFCharts.C.purple }], yFmt: (v) => money(v, ccy, { dp: 0 }), empty: 'Your equity curve appears after your first closed trade.', minPoints: 2, label: 'Equity curve' });
-      AFCharts.hbars(view.querySelector('#cSym'), { items: syms.map((g) => ({ label: g.key, value: g.netPnl })), fmt: (v) => money(v, ccy, { sign: true }) });
+      view.querySelector('#eqPeriod').onchange = (e) => { AF.state.filters.period = e.target.value; try { localStorage.setItem('afj.filters', JSON.stringify(AF.state.filters)); } catch { /* ignore */ } AF.pages.dashboard.render(view); };
+      AFCharts.line(view.querySelector('#cEq'), { height: 340, series: [{ points: AF.equityPoints(x.curve), area: true, color: AFCharts.C.violet, dots: false }], yFmt: (v) => money(v, ccy, { dp: 0 }), lastPill: (v) => money(v, ccy), empty: 'Your equity curve appears after your first closed trade.', minPoints: 2, label: 'Equity curve' });
+      AFCharts.donut(view.querySelector('#cDist'), { size: 170, stroke: 22, ringOnly: true, centerSize: 26, items: [{ label: 'Wins', value: s.wins, color: '#16C784' }, { label: 'Losses', value: s.losses, color: '#F05252' }, { label: 'Breakeven', value: s.breakeven, color: '#94A3B8' }], center: { value: String(s.trades), label: 'Trades' }, empty: 'No closed trades yet.' });
+      const ms = view.querySelector('#mSpark'); if (ms && ms.offsetParent) AFCharts.line(ms, { height: 70, yWidth: 4, series: [{ points: x.curveAll.map((p) => ({ y: p.balance, label: '' })), area: true, color: AFCharts.C.violet, dots: false }], yFmt: () => '', minPoints: 2, empty: ' ' });
+      AFCharts.hbars(view.querySelector('#cSym'), { items: syms.map((g) => ({ label: g.key, value: g.netPnl, sub: `${g.trades} trades · ${pct(g.winRate)}` })), fmt: (v) => money(v, ccy, { sign: true }) });
       AFCharts.bars(view.querySelector('#cDay'), { items: days.slice(-60).map((g) => ({ label: AF.plainDate(g.key).replace(/ \d{4}$/, ''), value: g.netPnl, tip: `<b class="${AF.tone(g.netPnl)}">${money(g.netPnl, ccy, { sign: true })}</b>${AF.plainDate(g.key)} · ${g.trades} trade(s)` })), yFmt: (v) => money(v, ccy, { dp: 0 }), height: 220 });
       AFCharts.bars(view.querySelector('#cMon'), { items: months.map((g) => ({ label: new Date(g.key + '-15T00:00:00Z').toLocaleDateString('en-GB', { month: 'short', year: 'numeric', timeZone: 'UTC' }), value: g.netPnl, tip: `<b class="${AF.tone(g.netPnl)}">${money(g.netPnl, ccy, { sign: true })}</b>${g.trades} trades · win rate ${pct(g.winRate)}` })), yFmt: (v) => money(v, ccy, { dp: 0 }), height: 220 });
-      // calendar
       const allDays = new Map(AFStats.byDay(x.all, x.tz).map((g) => [g.key, g]));
       const today = AF.ymd();
       if (!calMonth) calMonth = today.slice(0, 7);
       const drawCal = () => {
         const [y, m] = calMonth.split('-').map(Number);
-        const first = new Date(Date.UTC(y, m - 1, 1)), daysIn = new Date(Date.UTC(y, m, 0)).getUTCDate(), lead = (first.getUTCDay() + 6) % 7;
+        const firstD = new Date(Date.UTC(y, m - 1, 1)), daysIn = new Date(Date.UTC(y, m, 0)).getUTCDate(), lead = (firstD.getUTCDay() + 6) % 7;
         let html = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((w) => `<div class="dow">${w}</div>`).join('');
         for (let i = 0; i < lead; i++) html += '<div class="d out"></div>';
         let mt = 0, mn = 0;

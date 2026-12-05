@@ -88,7 +88,7 @@
       view.innerHTML = `<div class="grid g-wide"><div class="card hl"><div class="row between"><div><div class="tiny gold" style="letter-spacing:.14em;text-transform:uppercase;font-weight:600">Your progress</div><h2 style="margin-top:6px">${pr.done.size ? `${Math.round(pr.done.size / total * 100)}% of the academy complete` : 'Start your learning path'}</h2></div>${finalCert ? `<a class="btn gold" href="/api/academy/certificates/${finalCert.id}.pdf">${icon('award')}Academy certificate</a>` : ''}</div>
           <div class="progress" style="margin:14px 0 10px"><i style="width:${pr.done.size / total * 100}%"></i></div>
           <div class="kpis" style="margin-top:14px">${AF.kpi('Lessons completed', `${pr.done.size} / ${total}`)}${AF.kpi('Modules certified', `${certified} / ${a.modules.length}`)}${AF.kpi('Quizzes passed', String(a.progress.attempts.filter((x) => x.scope === 'lesson' && x.passed).length))}${AF.kpi('Bookmarks', String(pr.marks.size))}</div>
-          ${next ? `<div class="row" style="margin-top:16px"><a class="btn pri" href="#academy/lesson/${next.id}">${icon('play')}${pr.done.size ? 'Continue' : 'Start'}: ${esc(next.title)}</a><span class="muted small">Module ${next.m.number} · ${next.minutes} min</span></div>` : `<div style="margin-top:14px">${AF.notice('good', 'You have completed every lesson. Pass each final assessment to earn all certificates.')}</div>`}</div>
+          ${next ? `<div class="row" style="margin-top:16px"><a class="btn pri" style="white-space:normal;height:auto;min-height:38px;padding:9px 15px;text-align:left" href="#academy/lesson/${next.id}">${icon('play')}${pr.done.size ? 'Continue' : 'Start'}: ${esc(next.title)}</a><span class="muted small">Module ${next.m.number} · ${next.minutes} min</span></div>` : `<div style="margin-top:14px">${AF.notice('good', 'You have completed every lesson. Pass each final assessment to earn all certificates.')}</div>`}</div>
         <div class="card"><h3 style="margin-bottom:10px">How the academy works</h3><ul class="objectives">
           <li>${icon('check')}<span>Each lesson has objectives, teaching material, diagrams, examples and an exercise.</span></li><li>${icon('check')}<span>A short quiz closes each lesson. Pass it (70%) and the lesson is marked complete.</span></li>
           <li>${icon('check')}<span>Every module ends with a final assessment. Score 80% to earn the module certificate.</span></li><li>${icon('check')}<span>All 12 certificates earn the AF Trading Academy certificate.</span></li></ul>
@@ -133,7 +133,7 @@
       </article>
       <aside><div class="card sticky-side"><h3 style="margin-bottom:8px">My notes</h3><textarea id="notes" rows="10" placeholder="Write what you want to remember from this lesson…">${esc(p.notes || '')}</textarea><div class="tiny faint" id="nst" style="margin-top:6px">Saved automatically</div></div></aside></div>`;
     document.getElementById('bm').onclick = async (e) => { const b = e.currentTarget; p.bookmarked = !p.bookmarked; await AF.put(`/api/academy/lessons/${l.id}/bookmark`, { bookmarked: p.bookmarked }); b.classList.toggle('gold', p.bookmarked); AF.toast(p.bookmarked ? 'Bookmarked' : 'Bookmark removed'); };
-    view.querySelector('#done').onclick = (e) => AF.busy(e.currentTarget, async () => { await AF.post(`/api/academy/lessons/${l.id}/complete`, { done: !p.completed_at }); AF.toast(p.completed_at ? 'Marked not complete' : 'Lesson complete', 'good'); if (!p.completed_at && r.next) location.hash = 'academy/lesson/' + r.next.id; else lesson(view, id); });
+    view.querySelector('#done').onclick = (e) => AF.busy(e.currentTarget, async () => { await AF.post(`/api/academy/lessons/${l.id}/complete`, { done: !p.completed_at }); AF.toast(p.completed_at ? 'Marked not complete' : 'Lesson complete', 'good'); AF.refreshPromo(); if (!p.completed_at && r.next) location.hash = 'academy/lesson/' + r.next.id; else lesson(view, id); });
     let nt; const ta = view.querySelector('#notes'), st = view.querySelector('#nst');
     ta.oninput = () => { st.textContent = 'Saving…'; clearTimeout(nt); nt = setTimeout(async () => { try { await AF.put(`/api/academy/lessons/${l.id}/notes`, { notes: ta.value }); st.textContent = 'Saved'; } catch (er) { st.textContent = er.message; } }, 700); };
     AF.cleanup.push(() => clearTimeout(nt));
@@ -156,7 +156,7 @@
         why.innerHTML = `${x.ok ? '<b class="pos">Correct.</b>' : '<b class="neg">Not quite.</b>'} ${md(x.explanation)}`;
       }
       out.innerHTML = msg(res);
-      cache = null;
+      cache = null; AF.refreshPromo();
       return res;
     });
   }
