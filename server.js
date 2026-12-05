@@ -359,7 +359,7 @@ function serveStatic(req, res, pathname) {
     const noCache = ext === '.html' || file.endsWith('sw.js') || ext === '.webmanifest';
     send(res, 200, req.method === 'HEAD' ? undefined : buf, {
       'Content-Type': TYPES[ext] || 'application/octet-stream',
-      'Cache-Control': noCache ? 'no-cache' : ext === '.woff' ? 'public, max-age=31536000, immutable' : 'public, max-age=3600',
+      'Cache-Control': noCache || ext === '.js' || ext === '.css' ? 'no-cache' : ext === '.woff' ? 'public, max-age=31536000, immutable' : 'public, max-age=3600',
       ...(file.endsWith('sw.js') ? { 'Service-Worker-Allowed': '/' } : {}),
       ...(ext === '.mq5' ? { 'Content-Disposition': `attachment; filename="${path.basename(file)}"`, 'Cache-Control': 'no-cache' } : {}),
     });
