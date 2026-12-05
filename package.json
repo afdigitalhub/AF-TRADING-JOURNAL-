@@ -1,0 +1,18 @@
+{
+  "name": "af-trading-journal",
+  "version": "1.0.0",
+  "description": "AF Trading Journal — Journal. Analyse. Learn. Improve.",
+  "private": true,
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "check": "for f in server.js src/*.js public/*.js content/academy/*.js; do node --check $f || exit 1; done && echo all files OK",
+    "test": "node test/run.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "pg": "^8.13.1"
+  }
+}
