@@ -128,6 +128,8 @@ module.exports = function mt5({ route, db, json, readJson, HttpError, bad, limit
       contract: num(s.contract), digits: num(s.digits), tick: num(s.tick), min: num(s.min), step: num(s.step), max: num(s.max), base: s.base, quote: s.quote }]));
     const acc = { id: k.account_id, currency: k.currency };
     const startIso = String(k.started_on).slice(0, 10) + 'T00:00:00Z';
+    // Deposits on the start day itself are the money already counted in the starting balance.
+    const afterStartDay = new Date(Date.parse(startIso) + 86400000).toISOString();
     const out = { created: 0, updated: 0, skipped: 0, flows: 0 };
 
     await db.tx(async (c) => {
@@ -177,7 +179,7 @@ module.exports = function mt5({ route, db, json, readJson, HttpError, bad, limit
       for (const op of flows) {
         const ext = /^\d{1,20}$/.test(String(op.id)) ? String(op.id) : null;
         const amount = num(op.amount), at = when(op.time);
-        if (!ext || !amount || !at || at < startIso) continue;
+        if (!ext || !amount || !at || at < afterStartDay) continue;
         const r = await c.query(`INSERT INTO cash_flows (user_id, account_id, kind, amount, flow_date, note, external_id) VALUES ($1,$2,$3,$4,$5::timestamptz::date,$6,$7)
           ON CONFLICT (account_id, external_id) WHERE external_id IS NOT NULL DO NOTHING`, [user.id, acc.id, amount > 0 ? 'deposit' : 'withdrawal', Math.abs(amount), at, str(op.comment, 120) || 'Imported from MT5', ext]);
         out.flows += r.rowCount;
