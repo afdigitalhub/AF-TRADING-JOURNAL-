@@ -121,6 +121,14 @@ module.exports = function mt5({ route, db, json, readJson, HttpError, bad, limit
     const user = (await db.q(`SELECT * FROM users WHERE id = $1 AND status = 'active'`, [k.user_id])).rows[0];
     if (!user) throw new HttpError(403, 'Account not active.');
     const b = await readJson(req, 2 * 1024 * 1024);
+    // One key = one MT5 account. A key already linked to a login refuses any other login,
+    // so a live account can never pour its trades into a demo journal (or the reverse).
+    const login = str(b.login, 30);
+    if (k.mt5_login && login && String(k.mt5_login) !== login) {
+      const msg = `This key belongs to MT5 account ${k.mt5_login}. MT5 account ${login} needs its own journal account and key.`;
+      await db.q('UPDATE sync_keys SET last_error = $2 WHERE id = $1', [k.id, msg]);
+      throw new HttpError(409, msg);
+    }
     const closed = Array.isArray(b.closed) ? b.closed.slice(0, 300) : [];
     const open = Array.isArray(b.open) ? b.open.slice(0, 200) : [];
     const flows = Array.isArray(b.balance_ops) ? b.balance_ops.slice(0, 300) : [];

@@ -1,8 +1,8 @@
 // AF Trading Journal service worker: makes the app installable and loads the shell fast.
 // Account data (/api/) is never cached.
-const CACHE = 'afj-v3';
-const SHELL = ['/', '/styles.css?v=3', '/stats.js?v=3', '/calc.js?v=3', '/charts.js?v=3', '/diagrams.js?v=3', '/core.js?v=3', '/pages-overview.js?v=3', '/pages-journal.js?v=3',
-  '/pages-tools.js?v=3', '/pages-academy.js?v=3', '/pages-more.js?v=3', '/boot.js?v=3', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png',
+const CACHE = 'afj-v4';
+const SHELL = ['/', '/styles.css?v=4', '/stats.js?v=4', '/calc.js?v=4', '/charts.js?v=4', '/diagrams.js?v=4', '/core.js?v=4', '/pages-overview.js?v=4', '/pages-journal.js?v=4',
+  '/pages-tools.js?v=4', '/pages-academy.js?v=4', '/pages-more.js?v=4', '/boot.js?v=4', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png',
   '/fonts/poppins-Regular.woff', '/fonts/poppins-Medium.woff', '/fonts/poppins-SemiBold.woff', '/fonts/poppins-Bold.woff'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => {

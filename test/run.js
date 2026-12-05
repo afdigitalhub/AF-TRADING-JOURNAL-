@@ -215,6 +215,8 @@ async function apiTests() {
   r = await sync(payload); r = await a('GET', `/api/trades/${tr4.id}`); assert.strictEqual(r.data.trade.reflection, 'Good patience.'); ok('MT5 sync: saving your review clears "Needs review" and later syncs never overwrite it');
   r = await b('GET', '/api/mt5/keys'); assert.strictEqual(r.data.keys.length, 0);
   r = await a('GET', '/api/mt5/keys'); assert.strictEqual(r.data.keys[0].mt5_login, '12345678'); ok('MT5 connection status saved and private');
+  r = await sync({ ...payload, login: '99999999', closed: [], open: [], balance_ops: [] }); assert.strictEqual(r.status, 409);
+  r = await a('GET', '/api/mt5/keys'); assert.ok(/99999999/.test(r.data.keys[0].last_error)); ok('a key only accepts its own MT5 account (demo and live never mix)');
 
   r = await a('DELETE', `/api/trades/${t1}`); assert.strictEqual(r.status, 200);
   r = await a('GET', `/api/trades/${t1}`); assert.strictEqual(r.status, 404); ok('delete trade (screenshots removed with it)');
