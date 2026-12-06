@@ -331,7 +331,9 @@
     try {
       const to = new Date(Date.now() + 24 * 3600000);
       const r = await AF.get(`/api/calendar?from=${new Date().toISOString()}&to=${to.toISOString()}`);
-      for (const e of r.events.filter((x) => x.impact === 'high').slice(0, 3)) out.push({ icon: 'calendar', tone: 'warn', text: `High-impact ${e.currency}: ${e.title} at ${AF.time(e.event_at)}.`, href: '#calendar' });
+      const ccys = (AF.sched && AF.sched.S && AF.sched.S.news.currencies) || ['USD'];
+      const feed = ((AF.sched && AF.sched.news) || []).filter((e) => e.impact === 'high' && ccys.includes(e.currency) && new Date(e.at) > new Date() && new Date(e.at) < to).map((e) => ({ ...e, event_at: e.at }));
+      for (const e of [...feed, ...r.events.filter((x) => x.impact === 'high')].slice(0, 4)) out.push({ icon: 'calendar', tone: 'warn', text: `High-impact ${e.currency}: ${e.title} at ${AF.time(e.event_at)}.`, href: '#calendar' });
     } catch { /* calendar optional */ }
     AF.state.notes = out;
     document.querySelectorAll('[data-act=notifications]').forEach((b) => { const dot = b.querySelector('.dot'); if (out.length && !dot) b.insertAdjacentHTML('beforeend', '<span class="dot"></span>'); if (!out.length && dot) dot.remove(); });
@@ -445,6 +447,7 @@
     renderShell();
     if (!location.hash) location.hash = 'dashboard';
     AF.route();
+    if (AF.alarms) AF.alarms.start();
   };
   AF.refreshShell = () => renderShell();
 })();

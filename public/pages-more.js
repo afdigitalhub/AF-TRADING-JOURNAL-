@@ -129,8 +129,8 @@
     async render(view, args) {
       if (args[0]) setTab = args[0];
       const d = AF.state.data;
-      AF.setTop({ title: 'Settings', sub: 'Accounts, instruments, strategies, preferences and security' });
-      const tabs = [['accounts', 'Trading accounts'], ['mt5', 'MT5 connection'], ['instruments', 'Instruments'], ['strategies', 'Strategies'], ['preferences', 'Preferences'], ['security', 'Security'], ['data', 'Data & app']];
+      AF.setTop({ title: 'Settings', sub: 'Accounts, MT5, schedule & alarms, instruments, preferences and security' });
+      const tabs = [['accounts', 'Trading accounts'], ['mt5', 'MT5 connection'], ['schedule', 'Schedule & alarms'], ['instruments', 'Instruments'], ['strategies', 'Strategies'], ['preferences', 'Preferences'], ['security', 'Security'], ['data', 'Data & app']];
       view.innerHTML = `<div class="tabs">${tabs.map(([k, l]) => `<a href="#settings/${k}" class="${setTab === k ? 'on' : ''}">${l}</a>`).join('')}</div><div id="st"></div>`;
       const el = view.querySelector('#st');
       if (setTab === 'accounts') {
@@ -141,6 +141,7 @@
           <div class="card" style="margin-top:16px"><header><div><h3>Deposits and withdrawals</h3><div class="sub">Recorded separately so they are never mistaken for trading profit or loss</div></div><button class="btn sm" data-act="flowNew" ${d.accounts.length ? '' : 'disabled'}>${icon('plus')}Add</button></header>
             ${flows.length ? `<div class="tbl-wrap"><table><thead><tr><th>Date</th><th>Account</th><th>Type</th><th class="n">Amount</th><th>Note</th><th></th></tr></thead><tbody>${flows.map((f) => `<tr><td>${AF.plainDate(f.flow_date)}</td><td>${esc(f.account_name)}</td><td><span class="chip ${f.kind === 'deposit' ? 'pos' : 'neg'}">${AF.cap(f.kind)}</span></td><td class="n">${money(Number(f.amount), f.currency)}</td><td class="muted">${esc(f.note || '')}</td><td class="n"><button class="btn sm icon ghost" data-act="flowDel" data-id="${f.id}" aria-label="Delete">${icon('trash')}</button></td></tr>`).join('')}</tbody></table></div>` : '<p class="muted small" style="margin:0">None recorded.</p>'}</div>`;
       }
+      if (setTab === 'schedule') await AF.renderScheduleSettings(el);
       if (setTab === 'mt5') {
         const keys = (await AF.get('/api/mt5/keys')).keys;
         const base = location.origin;

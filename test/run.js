@@ -218,6 +218,54 @@ async function apiTests() {
   r = await sync({ ...payload, login: '99999999', closed: [], open: [], balance_ops: [] }); assert.strictEqual(r.status, 409);
   r = await a('GET', '/api/mt5/keys'); assert.ok(/99999999/.test(r.data.keys[0].last_error)); ok('a key only accepts its own MT5 account (demo and live never mix)');
 
+  // ----- trading schedule, alarms, push notifications, live news, TEMPOFX link -----
+  const SCH = require('../public/schedule.js');
+  r = await a('GET', '/api/schedule'); assert.strictEqual(r.data.saved, false); assert.strictEqual(r.data.settings.sessions[0].start, '13:00'); assert.strictEqual(r.data.settings.sessions[1].start, '20:30');
+  ok('default schedule: afternoon 13:00–17:00 and evening 20:30–23:00, Ghana time');
+  r = await a('PUT', '/api/schedule', { settings: { ...r.data.settings, sessions: [{ id: 'x', start: '25:00', end: '1' }] } }); assert.strictEqual(r.status, 400); ok('invalid session times rejected');
+  // receiver that plays the role of the phone's push service, and decrypts what it gets
+  const http = require('http'), crypto = require('crypto');
+  const ua = crypto.createECDH('prime256v1'); ua.generateKeys(); const auth = crypto.randomBytes(16);
+  const got = [];
+  const recv = http.createServer((req, res) => { const ch = []; req.on('data', (c) => ch.push(c)); req.on('end', () => {
+    const enc = Buffer.concat(ch), salt = enc.subarray(0, 16), idl = enc[20], asPub = enc.subarray(21, 21 + idl), ct = enc.subarray(21 + idl);
+    const h = (k, d) => crypto.createHmac('sha256', k).update(d).digest();
+    const prk = h(salt, h(h(auth, ua.computeSecret(asPub)), Buffer.concat([Buffer.from('WebPush: info\0'), ua.getPublicKey(), asPub, Buffer.from([1])])));
+    const d = crypto.createDecipheriv('aes-128-gcm', h(prk, Buffer.from('Content-Encoding: aes128gcm\0\x01', 'binary')).subarray(0, 16), h(prk, Buffer.from('Content-Encoding: nonce\0\x01', 'binary')).subarray(0, 12));
+    d.setAuthTag(ct.subarray(ct.length - 16)); const pt = Buffer.concat([d.update(ct.subarray(0, ct.length - 16)), d.final()]);
+    got.push({ auth: req.headers.authorization, msg: JSON.parse(pt.subarray(0, -1).toString()) }); res.writeHead(201); res.end(); }); });
+  await new Promise((ok2) => recv.listen(0, ok2));
+  const b64 = (x) => x.toString('base64url');
+  r = await a('POST', '/api/push/subscribe', { endpoint: `http://127.0.0.1:${recv.address().port}/push/abc`, keys: { p256dh: b64(ua.getPublicKey()), auth: b64(auth) } }); assert.strictEqual(r.status, 201, JSON.stringify(r.data));
+  r = await a('POST', '/api/push/test'); assert.strictEqual(r.data.sent, 1, JSON.stringify(r.data));
+  assert.ok(/^vapid t=.+, k=/.test(got[0].auth)); assert.strictEqual(got[0].msg.title, 'Test alarm from AF Trading Journal'); ok('push notification encrypted, signed and delivered (test alarm)');
+  // a session whose preparation reminder fell due one minute ago -> the background loop sends it once
+  const now = Date.now(), hhmm = (ms) => new Date(ms).toISOString().slice(11, 16);
+  const st = Math.ceil((now + 4 * 60000) / 60000) * 60000;
+  const S0 = SCH.normalize({ timezone: 'UTC', sessions: [{ id: 'test', name: 'Test session', start: hhmm(st), end: hhmm(st + 3600000), days: [1, 2, 3, 4, 5, 6, 7], prep: { on: true, min: 5, text: 'Get ready.' }, close: { on: true, min: 5, text: 'Wrap up.' } }], push: 'journal' });
+  r = await a('PUT', '/api/schedule', { settings: S0 }); assert.strictEqual(r.status, 200); assert.strictEqual(r.data.updated_by, 'journal');
+  for (let i = 0; i < 40 && !got.some((g) => g.msg.kind === 'prep'); i++) await new Promise((w) => setTimeout(w, 500));
+  const prep = got.filter((g) => g.msg.kind === 'prep'); assert.strictEqual(prep.length, 1, 'prep alarm pushed'); assert.strictEqual(prep[0].msg.body, 'Get ready.'); assert.strictEqual(prep[0].msg.title, `Test session starts at ${hhmm(st)}`);
+  await new Promise((w) => setTimeout(w, 2500)); assert.strictEqual(got.filter((g) => g.msg.kind === 'prep').length, 1); ok('session reminder pushed by the server at the right time, exactly once');
+  r = await a('POST', '/api/alarms/snooze', { title: 'Snooze me', body: 'x', minutes: 1 }); assert.strictEqual(r.status, 201); ok('snooze saved for a repeat alarm');
+  // TEMPOFX link: reads and edits the same schedule, and can send MT5's calendar
+  r = await a('POST', '/api/link/keys'); const lk = r.data.key; assert.ok(/^afl_/.test(lk));
+  const link = (m, path, body, k = lk) => fetch(BASE + path, { method: m, headers: { 'X-AFJ-Link': k, ...(body ? { 'Content-Type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined }).then(async (x) => ({ status: x.status, data: await x.json() }));
+  r = await link('GET', '/api/link/schedule'); assert.strictEqual(r.status, 200); assert.strictEqual(r.data.settings.sessions[0].id, 'test');
+  r = await link('GET', '/api/link/schedule', null, 'afl_' + 'x'.repeat(32)); assert.strictEqual(r.status, 401);
+  const S1 = { ...S0, alarm: { ...S0.alarm, sound: 'bell', volume: 55 } };
+  r = await link('PUT', '/api/link/schedule', { settings: S1 }); assert.strictEqual(r.status, 200);
+  r = await a('GET', '/api/schedule'); assert.strictEqual(r.data.settings.alarm.sound, 'bell'); assert.strictEqual(r.data.updated_by, 'tempofx');
+  r = await b('GET', '/api/schedule'); assert.strictEqual(r.data.saved, false); ok('TEMPOFX link key reads and edits the same saved schedule (private to its owner)');
+  const evAt = new Date(now + 2 * 3600000).toISOString();
+  r = await link('POST', '/api/link/news', { items: [{ id: '777', at: evAt, currency: 'USD', title: 'Core CPI m/m', impact: 'high', actual: null, forecast: '0.3%', previous: '0.2%' }], syncedAt: new Date().toISOString() });
+  assert.strictEqual(r.data.stored, 1);
+  r = await a('GET', '/api/news'); assert.strictEqual(r.data.source.key, 'mt5'); const ev1 = r.data.events.find((e) => e.title === 'Core CPI m/m'); assert.ok(ev1 && ev1.forecast === '0.3%');
+  assert.ok(SCH.isKey(ev1)); const na = SCH.upcomingAlarms(SCH.normalize({}), r.data.events, now, 3 * 3600000).filter((x) => x.kind === 'news').map((x) => x.minutes);
+  assert.deepStrictEqual(na, [60, 30, 15, 0]); ok('economic calendar served from a real source with alerts 60, 30, 15 min before and at release');
+  r = await a('GET', '/api/news?from=2026-01-01T00:00:00Z&to=2026-06-01T00:00:00Z'); assert.strictEqual(r.status, 400); ok('calendar range limited');
+  recv.close();
+
   r = await a('DELETE', `/api/trades/${t1}`); assert.strictEqual(r.status, 200);
   r = await a('GET', `/api/trades/${t1}`); assert.strictEqual(r.status, 404); ok('delete trade (screenshots removed with it)');
   r = await a('POST', '/api/auth/password', { current: 'Password123', next: 'NewPassword456' }); assert.strictEqual(r.status, 200);

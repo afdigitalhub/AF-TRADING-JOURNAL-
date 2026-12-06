@@ -30,6 +30,7 @@ One strategy. Three markets. One goal.
 | `FOUNDER_EMAIL` | The email that becomes the founder account when it registers |
 | `ALLOW_SIGNUPS` | `true` (default) or `false` to close new sign-ups |
 | `CALENDAR_FEED_URL` | Optional JSON economic-calendar feed: an array of `{ title, country, date, impact, forecast, previous }`. Empty = manual calendar |
+| `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` | Optional. Push-notification keys. If empty, the server creates a pair once and keeps it in the database |
 | `PORT` | Set by Render |
 
 ## Security
@@ -61,3 +62,11 @@ test/run.js          API + calculation tests · test/screens.py  browser test
 `BASE=http://localhost:3000 node test/run.js` — 47 checks: authentication, validation, trade create/edit/delete, derived risk and P/L, balance vs equity, filters, user isolation, screenshots, CSV, every report as PDF/CSV, academy progress, quizzes, assessments, certificates, password change, cross-site blocking and account deletion. Run against a local or test database only.
 
 Trading involves a high risk of loss. Nothing in this app is financial advice, and no strategy guarantees profits.
+
+## Trading schedule, alarms and live news
+- **Settings → Schedule & alarms** holds one timetable (sessions, days, reminder times and texts, news alerts, alarm sound, checklist). `public/schedule.js` validates it and works out every alarm, in the browser and on the server.
+- **Today's Trading Command Center** (dashboard): session status, countdowns, next high-impact announcement, upcoming news, alarm settings and the preparation checklist.
+- **In-app alarms** ring (Web Audio, 6 sounds, volume, snooze, dismiss) while the app is open. **Push notifications** (`src/webpush.js`, VAPID + aes128gcm, no outside libraries) are sent by a background loop in `src/schedule.js`, each alarm once.
+- **Economic calendar**: Forex Factory's public weekly feed (refreshed hourly), or MetaTrader 5's own calendar when TEMPOFX sends it (preferred while fresh, it includes actual figures). Nothing is invented.
+- **TEMPOFX link**: a private `afl_` key lets TEMPOFX read and edit the same schedule (`/api/link/schedule`) and send MT5's calendar (`/api/link/news`).
+- Alarms and news alerts never place, change or close trades.

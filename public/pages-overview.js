@@ -103,6 +103,7 @@
       const first = String(u.name || '').split(' ')[0];
       const periodSel = `<select id="eqPeriod" style="width:auto;height:34px;font-size:12.5px;padding:0 30px 0 12px">${AF.opts(Object.entries(AFStats.PERIODS).filter(([k]) => k !== 'custom'), x.f.period === 'custom' ? 'all' : x.f.period)}</select>`;
       view.innerHTML = `
+        <div id="ccWrap" style="margin-bottom:18px"><div class="skeleton" style="height:220px"></div></div>
         <div class="show-m stack" style="margin-bottom:18px">
           <div class="m-hero"><h2>Hello, ${esc(first)} 👋</h2><div class="muted small">Track, learn and grow</div></div>
           <a class="growth" href="#performance" style="display:block;color:inherit"><div class="row between"><span class="muted small" style="color:#DDD6FE">Account balance</span>${invested > 0 ? `<span class="chg ${allNet >= 0 ? 'up' : 'down'}" title="Net trading result on money funded">${allNet >= 0 ? '↑ +' : '↓ −'}${Math.abs(allNet / invested * 100).toFixed(1)}%</span>` : ''}</div>
@@ -174,6 +175,7 @@
             ${s.trades ? `<div class="tbl-wrap"><table><thead><tr><th>Element</th><th class="n">Present</th><th class="n">Win rate with</th><th class="n">Net with</th></tr></thead><tbody>${elems.map(([k, l]) => { const w = x.closed.filter((t) => t[k]); const ws = AFStats.summarize(w); return `<tr><td>${l}</td><td class="n">${pct(w.length / s.trades, 0)}</td><td class="n">${pct(ws.winRate)}</td><td class="n ${AF.tone(ws.netPnl)}">${w.length ? money(ws.netPnl, ccy, { sign: true }) : '—'}</td></tr>`; }).join('')}</tbody></table></div>` : '<p class="muted small">Record the setup details on each trade to see which elements matter for you.</p>'}</div>
         </div>`;
       fb.bind(view);
+      AF.cc.mount(view.querySelector('#ccWrap'));
       view.querySelector('#eqPeriod').onchange = (e) => { AF.state.filters.period = e.target.value; try { localStorage.setItem('afj.filters', JSON.stringify(AF.state.filters)); } catch { /* ignore */ } AF.pages.dashboard.render(view); };
       AFCharts.line(view.querySelector('#cEq'), { height: 340, series: [{ points: AF.equityPoints(x.curve), area: true, color: AFCharts.C.violet, dots: false }], yFmt: (v) => money(v, ccy, { dp: 0 }), lastPill: (v) => money(v, ccy), empty: 'Your equity curve appears after your first closed trade.', minPoints: 2, label: 'Equity curve' });
       AFCharts.donut(view.querySelector('#cDist'), { size: 170, stroke: 22, ringOnly: true, centerSize: 26, items: [{ label: 'Wins', value: s.wins, color: '#16C784' }, { label: 'Losses', value: s.losses, color: '#F05252' }, { label: 'Breakeven', value: s.breakeven, color: '#94A3B8' }], center: { value: String(s.trades), label: 'Trades' }, empty: 'No closed trades yet.' });

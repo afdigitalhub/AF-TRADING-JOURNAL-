@@ -355,24 +355,28 @@
       const tz = AF.tz();
       if (!calStart) { const p = AFStats.parts(new Date(), tz); calStart = AFStats.startOfLocalDay(p.y, p.m, p.d - p.wd, tz); }
       const end = new Date(calStart.getTime() + 7 * 86400000 + 3600000);
-      const r = await AF.get(`/api/calendar?from=${calStart.toISOString()}&to=${end.toISOString()}`);
-      AF.setTop({ title: 'Economic Calendar', sub: r.feed ? 'Calendar feed connected · plus your own events' : 'Your own event calendar', actions: `${r.feed ? `<button class="btn" data-act="calImport">${icon('refresh')}<span class="act-label">Import feed</span></button>` : ''}<button class="btn pri" data-act="calNew">${icon('plus')}<span class="act-label">Add event</span></button>` });
-      const ev = r.events.filter((e) => (!calCcy || e.currency === calCcy) && (!calImpact || e.impact === calImpact));
+      const [r, nw] = await Promise.all([AF.get(`/api/calendar?from=${calStart.toISOString()}&to=${end.toISOString()}`), AF.get(`/api/news?from=${calStart.toISOString()}&to=${end.toISOString()}`).catch(() => null)]);
+      const live = !!(nw && nw.events.length);
+      const feedEv = live ? nw.events.map((e) => ({ ...e, id: 'feed:' + e.id, event_at: e.at, feed: true })) : [];
+      AF.setTop({ title: 'Economic Calendar', sub: live ? `Live calendar · ${nw.source.name} · updated ${nw.lastUpdated ? AF.dt(nw.lastUpdated) : '—'} (${esc(AF.tz() === 'Africa/Accra' ? 'Ghana time' : AF.tz())})` : 'Your own event calendar', actions: `<button class="btn pri" data-act="calNew">${icon('plus')}<span class="act-label">Add event</span></button>` });
+      const ev = [...feedEv, ...r.events].sort((a, b) => new Date(a.event_at) - new Date(b.event_at)).filter((e) => (!calCcy || e.currency === calCcy) && (!calImpact || e.impact === calImpact));
+      const nowMs = Date.now();
       const byDay = new Map();
       for (const e of ev) { const k = AFStats.dayKey(e.event_at, tz); if (!byDay.has(k)) byDay.set(k, []); byDay.get(k).push(e); }
       const days = Array.from({ length: 7 }, (_, i) => AFStats.dayKey(new Date(calStart.getTime() + i * 86400000 + 3 * 3600000), tz));
       const today = AF.ymd();
       const rel = { USD: 'EURUSD · XAUUSD · BTCUSD', EUR: 'EURUSD' };
       AF._events = r.events;
-      view.innerHTML = `${r.feed ? '' : AF.notice('info', '<b>No live calendar feed is connected.</b> Add the events you care about from an official source (links below). If a feed is set up later on the server, it can be imported here — nothing is shown as live until then.')}
+      view.innerHTML = `${live ? AF.notice('info', `Live events come from the <a href="${esc(nw.source.url)}" target="_blank" rel="noopener noreferrer">${esc(nw.source.name)}</a> and refresh automatically. Times are shown in ${esc(AF.tz())}. ${nw.source.key === 'forexfactory' ? 'This feed publishes forecast and previous figures; the actual figure appears on the source after release.' : ''} Your own events are marked <span class="chip pur">Mine</span>.`, 'calendar') : AF.notice('warn', `<b>The live calendar is not available right now${nw && nw.error ? ' (' + esc(nw.error) + ')' : ''}.</b> Nothing is shown as live until it returns. You can still add events yourself from an official source (links below).`)}
         <div class="row" style="margin:16px 0"><div class="row nowrap"><button class="btn icon" id="cwPrev" aria-label="Previous week">${icon('left')}</button><button class="btn" id="cwNow">This week</button><button class="btn icon" id="cwNext" aria-label="Next week">${icon('right')}</button></div>
           <b style="margin-left:6px">${AF.plainDate(days[0])} – ${AF.plainDate(days[6])}</b><span class="spacer"></span>
           <select id="cCcy" style="width:auto">${AF.opts(['USD', 'EUR', 'GBP', 'JPY', 'CHF', 'CAD', 'AUD', 'NZD', 'CNY'], calCcy, { blank: 'All currencies' })}</select>
           <select id="cImp" style="width:auto">${AF.opts([['high', 'High impact'], ['medium', 'Medium impact'], ['low', 'Low impact']], calImpact, { blank: 'All impact' })}</select></div>
         <div class="grid g-wide"><div class="stack">${days.map((k) => { const list = byDay.get(k) || []; return `<div class="card ${k === today ? 'hl' : ''}" style="padding:14px 16px"><div class="row between"><h3>${new Date(k + 'T12:00:00Z').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short', timeZone: 'UTC' })}${k === today ? ' <span class="chip gold">Today</span>' : ''}</h3><span class="muted small">${list.length ? list.length + ' event' + (list.length > 1 ? 's' : '') : ''}</span></div>
-            ${list.length ? `<div class="list" style="margin-top:6px">${list.map((e) => `<div class="li"><b class="num" style="width:46px">${AF.time(e.event_at)}</b><span class="chip ${e.impact === 'high' ? 'loss' : e.impact === 'medium' ? 'open' : ''}" style="width:62px;justify-content:center">${AF.cap(e.impact)}</span><span class="chip pur">${esc(e.currency)}</span>
-              <div class="grow"><span class="t">${esc(e.title)}</span><small>${[e.forecast && 'Forecast ' + e.forecast, e.previous && 'Previous ' + e.previous, e.actual && 'Actual ' + e.actual].filter(Boolean).map(esc).join(' · ') || (rel[e.currency] ? 'Affects ' + rel[e.currency] : '')}${e.notes ? ' · ' + esc(e.notes) : ''}</small></div>
-              <button class="btn sm icon ghost" data-act="calEdit" data-id="${e.id}" aria-label="Edit">${icon('edit')}</button></div>`).join('')}</div>` : '<p class="faint small" style="margin:6px 0 0">No events</p>'}</div>`; }).join('')}</div>
+            ${list.length ? `<div class="list" style="margin-top:6px">${list.map((e) => { const t = new Date(e.event_at).getTime(); return `<div class="li cal-ev"><b class="num" style="width:46px">${AF.time(e.event_at)}</b>${AF.flag(e.currency)}<span class="chip ${e.impact === 'high' ? 'loss' : e.impact === 'medium' ? 'open' : ''}" style="width:62px;justify-content:center">${AF.cap(e.impact)}</span>
+              <div class="grow"><span class="t">${esc(e.title)}${window.AFSchedule && AFSchedule.isKey(e) && e.currency === 'USD' ? ' <span class="chip gold">Key</span>' : ''}${e.feed ? '' : ' <span class="chip pur">Mine</span>'}</span><small>${[['Actual', e.actual], ['Forecast', e.forecast], ['Previous', e.previous]].map(([l, v]) => `${l} ${v ? esc(v) : '—'}`).join(' · ')}${e.notes ? ' · ' + esc(e.notes) : ''}${!e.forecast && !e.previous && !e.actual && rel[e.currency] ? ' · Affects ' + rel[e.currency] : ''}</small></div>
+              <span class="tiny num muted cc-in">${t > nowMs ? 'in <span data-cd="' + t + '">' + AFSchedule.countdown(t - nowMs) + '</span>' : 'Released'}</span>
+              ${e.feed ? '' : `<button class="btn sm icon ghost" data-act="calEdit" data-id="${e.id}" aria-label="Edit">${icon('edit')}</button>`}</div>`; }).join('')}</div>` : '<p class="faint small" style="margin:6px 0 0">No events</p>'}</div>`; }).join('')}</div>
           <div class="stack"><div class="card"><h3 style="margin-bottom:10px">What matters for your markets</h3><ul class="objectives">
             <li>${icon('check')}<span><b>USD</b> events move all three: EURUSD, XAUUSD (gold is priced in dollars) and often BTCUSD. Watch CPI, Non-Farm Payrolls, FOMC decisions and Fed speeches.</span></li>
             <li>${icon('check')}<span><b>EUR</b> events move EURUSD: ECB decisions, euro-area CPI (HICP), German data.</span></li>
@@ -383,6 +387,8 @@
       view.querySelector('#cwNow').onclick = () => { calStart = null; AF.pages.calendar.render(view); };
       view.querySelector('#cCcy').onchange = (e) => { calCcy = e.target.value; AF.pages.calendar.render(view); };
       view.querySelector('#cImp').onchange = (e) => { calImpact = e.target.value; AF.pages.calendar.render(view); };
+      const iv = setInterval(() => { if (!view.isConnected) return clearInterval(iv); const n = Date.now(); view.querySelectorAll('[data-cd]').forEach((s) => { const d = Number(s.dataset.cd) - n; s.textContent = d > 0 ? AFSchedule.countdown(d) : 'now'; }); }, 1000);
+      AF.cleanup.push(() => clearInterval(iv));
     },
   };
   const eventForm = (e = {}) => {

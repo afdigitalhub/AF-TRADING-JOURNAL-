@@ -340,6 +340,7 @@ require('./src/workspace')(ctx);
 const academy = require('./src/academy')(ctx);
 require('./src/reports')(ctx);
 require('./src/mt5')(ctx);
+const schedule = require('./src/schedule')(ctx);
 
 /* ---------- static files ---------- */
 const TYPES = {
@@ -396,7 +397,7 @@ const server = http.createServer(async (req, res) => {
 
 db.migrate()
   .then(() => academy.sync())
-  .then(() => server.listen(PORT, () => console.log(`AF Trading Journal running on port ${PORT} · sign-ups ${ALLOW_SIGNUPS ? 'open' : 'closed'}`)))
+  .then(() => server.listen(PORT, () => { schedule.start(); console.log(`AF Trading Journal running on port ${PORT} · sign-ups ${ALLOW_SIGNUPS ? 'open' : 'closed'}`); }))
   .catch((e) => { console.error('Startup failed:', e.message); process.exit(1); });
 
 module.exports = { hashPassword, verifyPassword, strongEnough };

@@ -8,7 +8,7 @@ from playwright.async_api import async_playwright
 BASE = os.environ.get('BASE', 'http://localhost:3100')
 OUT = os.path.join(os.path.dirname(__file__), 'out'); os.makedirs(OUT, exist_ok=True)
 PAGES = ['dashboard', 'journal', 'journal/new', 'analytics', 'performance', 'analysis', 'analysis/new/XAUUSD', 'plan', 'risk', 'psychology', 'calendar', 'academy',
-         'academy/module/m01', 'academy/lesson/m01-l01', 'academy/exam/m01', 'reports', 'resources', 'settings/accounts', 'settings/instruments', 'profile']
+         'academy/module/m01', 'academy/lesson/m01-l01', 'academy/exam/m01', 'reports', 'resources', 'settings/accounts', 'settings/schedule', 'settings/instruments', 'profile']
 ONLY = sys.argv[1:] or None
 
 async def api(page, method, path, body=None):
@@ -48,6 +48,14 @@ async def seed(page):
     await api(page, 'POST', '/api/cash-flows', {'account_id': acc, 'kind': 'deposit', 'amount': 1000, 'flow_date': '2026-10-15'})
     await api(page, 'POST', '/api/analyses', {'symbol': 'XAUUSD', 'analysis_date': '2026-12-05', 'bias': 'bullish', 'timeframe': 'H1', 'key_levels': '2640 demand zone, 2672 previous high', 'invalidation_level': 'H1 close below 2632'})
     await api(page, 'POST', '/api/calendar', {'event_at': '2026-12-05T13:30:00Z', 'currency': 'USD', 'title': 'Non-Farm Payrolls', 'impact': 'high', 'forecast': '180K', 'previous': '150K'})
+    # live-calendar sample: sent the way TEMPOFX sends MT5's calendar (local test server only)
+    key = (await api(page, 'POST', '/api/link/keys'))['d']['key']
+    now = datetime.now(timezone.utc).replace(second=0, microsecond=0)
+    items = [{'id': str(9000 + i), 'at': (now + timedelta(hours=h)).isoformat(), 'currency': c, 'title': t, 'impact': imp, 'forecast': f, 'previous': pv, 'actual': a}
+             for i, (h, c, t, imp, f, pv, a) in enumerate([(-3, 'USD', 'ISM Services PMI', 'high', '52.1', '51.6', '52.4'), (2, 'USD', 'Core CPI m/m', 'high', '0.3%', '0.2%', None),
+               (2, 'USD', 'CPI y/y', 'high', '2.7%', '2.6%', None), (5, 'USD', 'Unemployment Claims', 'medium', '225K', '219K', None), (26, 'EUR', 'ECB Press Conference', 'high', None, None, None),
+               (30, 'USD', 'FOMC Statement', 'high', None, None, None), (50, 'USD', 'Non-Farm Employment Change', 'high', '150K', '119K', None)])]
+    await page.evaluate("async ([k, b]) => { await fetch('/api/link/news', {method:'POST', headers:{'Content-Type':'application/json','X-AFJ-Link':k}, body: JSON.stringify(b)}); }", [key, {'items': items}])
     return email
 
 async def main():
@@ -72,6 +80,11 @@ async def main():
                 await page.screenshot(path=f"{OUT}/{label}-{path.replace('/', '_')}.png", full_page=True)
                 overflow = await page.evaluate('document.documentElement.scrollWidth - window.innerWidth')
                 if overflow > 2: errors.append(f'[{label}] horizontal overflow {overflow}px on #{path}')
+                if path == 'dashboard':
+                    await page.click('[data-act=alarmTest]')
+                    await page.wait_for_timeout(500)
+                    await page.screenshot(path=f"{OUT}/{label}-alarm.png")
+                    await page.click('[data-al=dismiss]')
             await ctx.close()
         await b.close()
     print('\n'.join(errors) or 'No console errors or overflow.')
