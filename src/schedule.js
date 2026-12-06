@@ -14,7 +14,7 @@ const WP = require('./webpush');
 
 const FEEDS = ['https://nfs.faireconomy.media/ff_calendar_thisweek.json', 'https://nfs.faireconomy.media/ff_calendar_nextweek.json'];
 const FEED_EVERY = 60 * 60 * 1000;      // Forex Factory asks for light use: one refresh an hour is plenty
-const MT5_FRESH = 3 * 60 * 60 * 1000;   // MT5 calendar (from TEMPOFX) is preferred while it is this recent
+const MT5_FRESH = 8 * 60 * 60 * 1000;   // MT5 calendar (from TEMPOFX, sent every 2–6 h) is preferred while it is this recent
 const LOOP_MS = Number(process.env.ALARM_LOOP_MS) || 20 * 1000;
 const LOOKBACK = 3 * 60 * 1000;          // an alarm missed by up to 3 minutes (e.g. server just woke) is still sent
 
