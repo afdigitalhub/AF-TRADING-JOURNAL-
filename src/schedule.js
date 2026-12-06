@@ -76,15 +76,17 @@ module.exports = function schedule({ route, db, json, readJson, HttpError, bad, 
     const status = { tried_at: new Date().toISOString(), ok_at: st && st.value.ok_at, count: st && st.value.count, error: null };
     try {
       let rows = [], anyOk = false;
+      const why = [];
       for (const url of FEEDS) {
         try {
-          const r = await fetch(url, { headers: { 'User-Agent': 'AF-Trading-Journal/1.0 (+https://af-trading-journal.onrender.com)' }, signal: AbortSignal.timeout(20000) });
-          if (!r.ok) continue;
-          const data = await r.json();
+          const r = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0 (compatible; AF-Trading-Journal/1.0)', Accept: 'application/json' }, signal: AbortSignal.timeout(20000) });
+          if (!r.ok) { why.push(`${url.split('/').pop()}: HTTP ${r.status}`); continue; }
+          const text = await r.text();
+          let data; try { data = JSON.parse(text); } catch { why.push(`${url.split('/').pop()}: not JSON (${text.slice(0, 60).replace(/\s+/g, ' ')})`); continue; }
           if (Array.isArray(data)) { anyOk = true; rows = rows.concat(data); }
-        } catch (e) { /* next week's file is often not published yet */ }
+        } catch (e) { why.push(`${url.split('/').pop()}: ${e.message}`); } // next week's file is often not published yet
       }
-      if (!anyOk) throw new Error('The calendar feed could not be reached.');
+      if (!anyOk) throw new Error('The calendar feed could not be reached (' + why.join('; ').slice(0, 240) + ').');
       let n = 0;
       for (const ev of rows.slice(0, 1500)) {
         const at = new Date(ev.date); const ccy = String(ev.country || '').toUpperCase();
